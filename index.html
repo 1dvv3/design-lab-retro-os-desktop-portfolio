@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en" data-theme="win95">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Juno Hart, creative developer. JunoOS desktop portfolio</title>
+<meta name="description" content="The portfolio of fictional creative developer Juno Hart, presented as a working fake desktop OS: draggable windows, a real terminal, a chiptune player, and four switchable skins.">
+<meta name="theme-color" content="#008080">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Onest:wght@400;500;600&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;700&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/style.css">
+<script>
+document.documentElement.classList.add('js');
+try {
+  var t = localStorage.getItem('junoos-theme');
+  if (['win95','mac','cyber','glass'].indexOf(t) > -1) document.documentElement.dataset.theme = t;
+} catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#desktop-icons">Skip to desktop icons</a>
+
+<!-- Boot sequence: shown by JS only, skippable, skipped under reduced motion -->
+<div id="boot" hidden role="dialog" aria-label="JunoOS is starting">
+  <div class="boot-inner">
+    <p class="boot-logo">JunoOS</p>
+    <p class="boot-sub">a portfolio that boots</p>
+    <pre id="boot-log" aria-hidden="true"></pre>
+    <div class="boot-bar" aria-hidden="true"><span id="boot-fill"></span></div>
+    <button id="boot-skip" type="button">Skip boot</button>
+  </div>
+</div>
+
+<!-- Shutdown easter egg -->
+<div id="shutdown" hidden role="dialog" aria-label="JunoOS has shut down">
+  <div class="boot-inner">
+    <p class="boot-logo small">It is now safe to<br>close this tab.</p>
+    <p class="boot-sub">JunoOS has shut down. Thanks for visiting.</p>
+    <button id="restart" type="button">Restart JunoOS</button>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-doc" viewBox="0 0 48 48"><path d="M12 4h16l8 8v32H12z" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M28 4v8h8" fill="none" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M17 20h14M17 26h14M17 32h9" stroke="var(--icon-accent,#000080)" stroke-width="2.5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 48 48"><path d="M4 12a2 2 0 0 1 2-2h12l4 5h20a2 2 0 0 1 2 2v21a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="var(--icon-folder,#ffe08a)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M4 18h40" stroke="var(--icon-line,#000)" stroke-width="2"/></symbol>
+    <symbol id="i-term" viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" fill="var(--icon-dark,#000)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M12 17l8 7-8 7" fill="none" stroke="var(--icon-accent2,#33ff66)" stroke-width="3"/><path d="M24 33h12" stroke="var(--icon-accent2,#33ff66)" stroke-width="3"/></symbol>
+    <symbol id="i-music" viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="3" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><circle cx="17" cy="24" r="6" fill="none" stroke="var(--icon-line,#000)" stroke-width="2"/><circle cx="31" cy="24" r="6" fill="none" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M6 16h36" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M15 24h4M29 24h4" stroke="var(--icon-accent,#000080)" stroke-width="2.5"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 48 48"><rect x="5" y="11" width="38" height="27" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M5 13l19 14L43 13" fill="none" stroke="var(--icon-accent,#000080)" stroke-width="2.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 48 48"><path d="M12 14h24l-2.5 28h-19z" fill="var(--icon-paper,#e8e8e8)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M8 14h32M19 14V9h10v5" fill="none" stroke="var(--icon-line,#000)" stroke-width="2.5"/><path d="M19 21v14M24 21v14M29 21v14" stroke="var(--icon-accent,#808080)" stroke-width="2.5"/></symbol>
+    <symbol id="i-help" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M18 18a6 6 0 1 1 8 5c-1.6.7-2 1.8-2 4" fill="none" stroke="var(--icon-accent,#000080)" stroke-width="3"/><circle cx="24" cy="34" r="2.2" fill="var(--icon-accent,#000080)"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" fill="var(--icon-dark,#06222e)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M8 28c5-8 9-8 14 0s9 8 14 0" fill="none" stroke="var(--icon-accent2,#5fd4ff)" stroke-width="3"/><path d="M8 35c5-8 9-8 14 0s9 8 14 0" fill="none" stroke="var(--icon-paper,#fff)" stroke-width="2.5" opacity=".7"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 48 48"><rect x="7" y="18" width="34" height="22" fill="var(--icon-folder,#f4a259)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M12 18L38 6" stroke="var(--icon-line,#000)" stroke-width="2.5"/><circle cx="17" cy="29" r="5" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M27 25h10M27 30h10M27 35h6" stroke="var(--icon-line,#000)" stroke-width="2.5"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 48 48"><path d="M44 6L6 22l13 5 4 13 7-9 10 6z" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2" stroke-linejoin="round"/><path d="M19 27L44 6" stroke="var(--icon-accent,#000080)" stroke-width="2"/></symbol>
+    <symbol id="i-kiln" viewBox="0 0 48 48"><path d="M12 42V24a12 12 0 0 1 24 0v18z" fill="var(--icon-folder,#c96f4a)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M19 42V30a5 5 0 0 1 10 0v12z" fill="var(--icon-dark,#2b1608)"/><path d="M24 36c-2-3 2-4 0-7 3 2 4 5 0 7z" fill="var(--icon-accent2,#ffb000)"/></symbol>
+  </defs>
+</svg>
+
+<main id="desktop" aria-label="JunoOS desktop">
+  <nav id="desktop-icons" aria-label="Desktop icons">
+    <button class="dicon" type="button" data-open="readme" aria-label="Open Read Me, about Juno Hart">
+      <svg aria-hidden="true"><use href="#i-doc"/></svg><span>Read Me</span>
+    </button>
+    <button class="dicon" type="button" data-open="projects" aria-label="Open Projects folder">
+      <svg aria-hidden="true"><use href="#i-folder"/></svg><span>Projects</span>
+    </button>
+    <button class="dicon" type="button" data-open="terminal" aria-label="Open Terminal">
+      <svg aria-hidden="true"><use href="#i-term"/></svg><span>Terminal</span>
+    </button>
+    <button class="dicon" type="button" data-open="music" aria-label="Open Pocket Tunes music player">
+      <svg aria-hidden="true"><use href="#i-music"/></svg><span>Pocket Tunes</span>
+    </button>
+    <button class="dicon" type="button" data-open="contact" aria-label="Open Contact">
+      <svg aria-hidden="true"><use href="#i-mail"/></svg><span>Contact</span>
+    </button>
+    <button class="dicon" type="button" data-open="help" aria-label="Open Help and keyboard shortcuts">
+      <svg aria-hidden="true"><use href="#i-help"/></svg><span>Help</span>
+    </button>
+    <button class="dicon trash-icon" type="button" data-open="trash" aria-label="Open Trash">
+      <svg aria-hidden="true"><use href="#i-trash"/></svg><span>Trash</span>
+    </button>
+  </nav>
+  <p class="desktop-hint" aria-hidden="true">Double-click an icon to open it. Drag windows by their title bars.</p>
+
+  <!-- ============ WINDOWS ============ -->
+  <section id="windows" aria-label="Open windows">
+
+  <article class="window" id="win-readme" data-app="readme" data-title="Read Me" data-icon="#i-doc"
+           style="--x:150px;--y:36px;--w:520px;--h:560px" role="dialog" aria-label="Read Me window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-doc"/></svg>
+      <h2 class="ttitle">Read Me: about Juno Hart</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Read Me"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Read Me"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Read Me"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body doc">
+      <h1>Juno Hart</h1>
+      <p class="role">Creative developer and interface designer, Hobart.</p>
+      <p>I build small, sharp software for the web: tools people open every day, and playful things people open just to see what happens. This desktop is my portfolio. Everything on it works, including the trash.</p>
+      <p>For the last eight years I have shipped interfaces for community radio, a ceramics studio, a postal game played by 4,000 strangers, and a tide chart that people frame on their walls. My rule is simple: if a control is on screen, it does something.</p>
+      <dl class="spec">
+        <div><dt>Currently</dt><dd>Freelance, booking projects for early 2027</dd></div>
+        <div><dt>Best at</dt><dd>Interactive prototypes, design systems, WebAudio, canvas</dd></div>
+        <div><dt>Tools</dt><dd>TypeScript, vanilla JS, CSS, a soldering iron</dd></div>
+        <div><dt>This site</dt><dd>One HTML file, no framework, four skins</dd></div>
+      </dl>
+      <div class="btn-row">
+        <button type="button" class="btn primary" data-open="projects">Browse projects</button>
+        <button type="button" class="btn" data-open="terminal">Open terminal</button>
+        <button type="button" class="btn" data-open="contact">Contact Juno</button>
+      </div>
+      <p class="fine">Tip: type <kbd>help</kbd> in the terminal, or press <kbd>Alt</kbd>+<kbd>`</kbd> to cycle windows. Change the whole desktop skin from the bar below.</p>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-projects" data-app="projects" data-title="Projects" data-icon="#i-folder"
+           style="--x:700px;--y:70px;--w:440px;--h:430px" role="dialog" aria-label="Projects folder window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-folder"/></svg>
+      <h2 class="ttitle">Projects</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Projects"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Projects"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Projects"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body">
+      <p class="folder-path" aria-hidden="true">JunoOS / home / juno / projects</p>
+      <ul class="file-list">
+        <li><button type="button" class="file" data-open="tidepool"><svg aria-hidden="true"><use href="#i-wave"/></svg><span class="fname">Tidepool.app</span><span class="fmeta">2025 · generative tide chart</span></button></li>
+        <li><button type="button" class="file" data-open="fieldnotes"><svg aria-hidden="true"><use href="#i-radio"/></svg><span class="fname">Fieldnotes Radio.app</span><span class="fmeta">2024 · community audio archive</span></button></li>
+        <li><button type="button" class="file" data-open="paperplane"><svg aria-hidden="true"><use href="#i-plane"/></svg><span class="fname">Paperplane Post.app</span><span class="fmeta">2023 · postal game for strangers</span></button></li>
+        <li><button type="button" class="file" data-open="kiln"><svg aria-hidden="true"><use href="#i-kiln"/></svg><span class="fname">Kiln.app</span><span class="fmeta">2022 · glaze simulator and bookings</span></button></li>
+      </ul>
+      <p class="fine">4 items. Each opens as its own app window. All four projects are fictional, built for this portfolio.</p>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-tidepool" data-app="tidepool" data-title="Tidepool" data-icon="#i-wave"
+           style="--x:230px;--y:90px;--w:560px;--h:540px" role="dialog" aria-label="Tidepool project window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-wave"/></svg>
+      <h2 class="ttitle">Tidepool.app</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Tidepool"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Tidepool"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Tidepool"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body doc">
+      <svg class="project-art art-tide" viewBox="0 0 560 200" role="img" aria-label="Layered sine waves in deep blue and pale cyan, like a tide chart">
+        <rect width="560" height="200" fill="#06222e"/>
+        <path d="M0 130 C90 70 180 190 280 120 C380 50 470 170 560 110 L560 200 L0 200 Z" fill="#1466c3" opacity=".55"/>
+        <path d="M0 150 C90 95 180 205 280 140 C380 75 470 190 560 135 L560 200 L0 200 Z" fill="#1d9bc4" opacity=".6"/>
+        <path d="M0 105 C90 45 180 160 280 95 C380 30 470 145 560 85" fill="none" stroke="#bfe9ff" stroke-width="3"/>
+        <circle cx="468" cy="46" r="17" fill="#f2e97c"/>
+      </svg>
+      <h3>Tidepool</h3>
+      <p class="role">A tide chart that draws itself as a print.</p>
+      <dl class="spec">
+        <div><dt>Year</dt><dd>2025</dd></div>
+        <div><dt>Role</dt><dd>Design and build, solo</dd></div>
+        <div><dt>Stack</dt><dd>Canvas 2D, harmonic tide model, SVG export</dd></div>
+      </dl>
+      <p>Pick a beach and a date. Tidepool solves the harmonic constituents for that spot, then draws the day as layered waves you can print at A3. Fishers use it to plan launches; surf clubs hang the summer solstice edition in the clubhouse.</p>
+      <ul class="ticks">
+        <li>Offline after first load, so it works at the boat ramp with no signal.</li>
+        <li>Print stylesheet produces a clean poster from the same canvas data.</li>
+        <li>Every control is keyboard reachable; the chart has a text summary for screen readers.</li>
+      </ul>
+      <details>
+        <summary>Build notes</summary>
+        <p>The hard part was not the maths, it was restraint. Early versions drew wind, swell and moon phase too. Cutting to one wave per tide made the poster readable from across a room, and the numbers moved into a caption where they belong.</p>
+      </details>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-fieldnotes" data-app="fieldnotes" data-title="Fieldnotes Radio" data-icon="#i-radio"
+           style="--x:320px;--y:60px;--w:560px;--h:540px" role="dialog" aria-label="Fieldnotes Radio project window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-radio"/></svg>
+      <h2 class="ttitle">Fieldnotes Radio.app</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Fieldnotes Radio"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Fieldnotes Radio"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Fieldnotes Radio"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body doc">
+      <svg class="project-art" viewBox="0 0 560 200" role="img" aria-label="Audio waveform bars in orange and ink on cream">
+        <rect width="560" height="200" fill="#f6ead8"/>
+        <g fill="#c2501e">
+          <rect x="30" y="80" width="10" height="40"/><rect x="52" y="60" width="10" height="80"/><rect x="74" y="42" width="10" height="116"/><rect x="96" y="70" width="10" height="60"/><rect x="118" y="30" width="10" height="140"/><rect x="140" y="66" width="10" height="68"/><rect x="162" y="86" width="10" height="28"/><rect x="184" y="52" width="10" height="96"/><rect x="206" y="74" width="10" height="52"/><rect x="228" y="38" width="10" height="124"/><rect x="250" y="64" width="10" height="72"/><rect x="272" y="88" width="10" height="24"/><rect x="294" y="58" width="10" height="84"/><rect x="316" y="34" width="10" height="132"/><rect x="338" y="70" width="10" height="60"/><rect x="360" y="48" width="10" height="104"/><rect x="382" y="80" width="10" height="40"/><rect x="404" y="62" width="10" height="76"/><rect x="426" y="44" width="10" height="112"/><rect x="448" y="72" width="10" height="56"/><rect x="470" y="56" width="10" height="88"/><rect x="492" y="84" width="10" height="32"/>
+        </g>
+        <rect x="0" y="98" width="560" height="3" fill="#262019"/>
+      </svg>
+      <h3>Fieldnotes Radio</h3>
+      <p class="role">Thirty years of community radio, searchable by ear.</p>
+      <dl class="spec">
+        <div><dt>Year</dt><dd>2024</dd></div>
+        <div><dt>Role</dt><dd>Lead front-end, with two archivists</dd></div>
+        <div><dt>Stack</dt><dd>WebAudio, waveform index, static hosting</dd></div>
+      </dl>
+      <p>A volunteer station had 11,000 hours of tape in a shipping container. Fieldnotes Radio is the public archive: scrub a waveform, read the transcript beside it, and clip a moment to share. Volunteers tag recordings from their phones on the bus.</p>
+      <ul class="ticks">
+        <li>Waveforms are pre-rendered to tiny JSON, so scrubbing feels instant on old hardware.</li>
+        <li>Transcripts highlight in time with playback and are fully searchable.</li>
+        <li>Tagging queue designed for one thumb and intermittent reception.</li>
+      </ul>
+      <details>
+        <summary>Build notes</summary>
+        <p>The archivists rejected my first design in one meeting: too much chrome, not enough tape. The shipped version is mostly waveform and words, which is what they asked for on day one.</p>
+      </details>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-paperplane" data-app="paperplane" data-title="Paperplane Post" data-icon="#i-plane"
+           style="--x:410px;--y:110px;--w:560px;--h:540px" role="dialog" aria-label="Paperplane Post project window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-plane"/></svg>
+      <h2 class="ttitle">Paperplane Post.app</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Paperplane Post"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Paperplane Post"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Paperplane Post"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body doc">
+      <svg class="project-art" viewBox="0 0 560 200" role="img" aria-label="A dotted flight path looping across a pale sky with a paper plane">
+        <rect width="560" height="200" fill="#dcecf5"/>
+        <path d="M30 160 C140 40 230 190 330 90 C410 10 480 90 520 55" fill="none" stroke="#33505e" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
+        <path d="M545 32 L492 62 l22 4 5 20 11-14 15 8z" fill="#ffffff" stroke="#16202b" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="30" cy="160" r="6" fill="#c2501e"/>
+      </svg>
+      <h3>Paperplane Post</h3>
+      <p class="role">Write a letter. It lands with a stranger, slowly.</p>
+      <dl class="spec">
+        <div><dt>Year</dt><dd>2023</dd></div>
+        <div><dt>Role</dt><dd>Design, build, and reluctant postmaster</dd></div>
+        <div><dt>Stack</dt><dd>Vanilla JS, a small queue, real postage stamps</dd></div>
+      </dl>
+      <p>You write a letter in the browser. Paperplane Post pairs it with a stranger in another time zone and delivers it at walking pace, with a map of the imaginary flight. Replies take the same slow route back. About 4,000 people played in the first year.</p>
+      <ul class="ticks">
+        <li>Deliberate delay is the feature: no read receipts, no typing dots.</li>
+        <li>Moderation queue with plain-language rules, reviewed by humans.</li>
+        <li>Print mode turns a finished exchange into a folded keepsake.</li>
+      </ul>
+      <details>
+        <summary>Build notes</summary>
+        <p>The queue logic fits in one file. The letter-writing editor took longer: it had to feel like paper, so it has no toolbar, no formatting, and a soft limit of one page.</p>
+      </details>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-kiln" data-app="kiln" data-title="Kiln" data-icon="#i-kiln"
+           style="--x:500px;--y:80px;--w:560px;--h:540px" role="dialog" aria-label="Kiln project window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-kiln"/></svg>
+      <h2 class="ttitle">Kiln.app</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Kiln"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Kiln"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Kiln"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body doc">
+      <svg class="project-art" viewBox="0 0 560 200" role="img" aria-label="Three glazed ceramic vessels in rust, cream and deep green">
+        <rect width="560" height="200" fill="#efe3d3"/>
+        <path d="M120 170c-26-14-30-52-8-74 8-8 8-16 6-26h44c-2 10-2 18 6 26 22 22 18 60-8 74z" fill="#c96f4a"/>
+        <path d="M255 170c-20-20-22-58-4-82 6-9 6-14 5-22h38c-1 8-1 13 5 22 18 24 16 62-4 82z" fill="#f6ead8" stroke="#262019" stroke-width="2"/>
+        <path d="M390 170c-28-12-34-48-14-72 8-9 9-18 7-28h46c-2 10-1 19 7 28 20 24 14 60-14 72z" fill="#1a4430"/>
+        <rect x="60" y="170" width="440" height="4" fill="#262019"/>
+      </svg>
+      <h3>Kiln</h3>
+      <p class="role">Glaze tests you can run before the firing.</p>
+      <dl class="spec">
+        <div><dt>Year</dt><dd>2022</dd></div>
+        <div><dt>Role</dt><dd>Design and build for a ceramics studio</dd></div>
+        <div><dt>Stack</dt><dd>Canvas colour mixing, booking calendar</dd></div>
+      </dl>
+      <p>A ceramics studio was losing glaze recipes to a whiteboard. Kiln lets members layer virtual glazes on a vessel, predict the fired colour from the studio's own test tiles, and book kiln shelves in the same place.</p>
+      <ul class="ticks">
+        <li>Colour prediction trained on 900 photographed test tiles from the studio.</li>
+        <li>Shelf bookings show firing schedules, not just empty slots.</li>
+        <li>Works on the studio's ancient tablet by the sink, wet hands and all.</li>
+      </ul>
+      <details>
+        <summary>Build notes</summary>
+        <p>Ceramicists describe colour in words like "ash" and "tenmoku", so the palette is named in their language first and hex second. That one decision got the whole studio using it.</p>
+      </details>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-terminal" data-app="terminal" data-title="Terminal" data-icon="#i-term"
+           style="--x:260px;--y:150px;--w:600px;--h:420px" role="dialog" aria-label="Terminal window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-term"/></svg>
+      <h2 class="ttitle">Terminal</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Terminal"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Terminal"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Terminal"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body terminal-body">
+      <div id="term-out" aria-live="polite" aria-label="Terminal output"></div>
+      <form id="term-form" autocomplete="off">
+        <label class="sr-only" for="term-input">Terminal command. Type help and press Enter.</label>
+        <span class="prompt" aria-hidden="true">juno@junoos:~$</span>
+        <input id="term-input" type="text" spellcheck="false" autocapitalize="off" placeholder="type help">
+      </form>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-music" data-app="music" data-title="Pocket Tunes" data-icon="#i-music"
+           style="--x:760px;--y:240px;--w:400px;--h:470px" role="dialog" aria-label="Pocket Tunes music player window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-music"/></svg>
+      <h2 class="ttitle">Pocket Tunes</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Pocket Tunes"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Pocket Tunes"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Pocket Tunes"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body player">
+      <div class="lcd" aria-live="polite">
+        <p id="now-playing">Pocket Tunes ready</p>
+        <p id="now-meta">Three chiptune loops, synthesised live. No audio files.</p>
+      </div>
+      <div class="steps" id="steps" aria-hidden="true"></div>
+      <div class="transport">
+        <button type="button" class="btn primary" id="play-btn" aria-pressed="false">Play</button>
+        <button type="button" class="btn" id="stop-btn">Stop</button>
+        <label class="vol">Volume
+          <input type="range" id="vol" min="0" max="100" value="55" aria-label="Music volume">
+        </label>
+      </div>
+      <ul class="track-list" role="listbox" aria-label="Tracks">
+        <li><button type="button" class="track is-current" data-track="0" role="option" aria-selected="true"><span>1. Harbour Lights</span><span class="fmeta">square wave, 132 bpm</span></button></li>
+        <li><button type="button" class="track" data-track="1" role="option" aria-selected="false"><span>2. Night Bus</span><span class="fmeta">triangle bass, 104 bpm</span></button></li>
+        <li><button type="button" class="track" data-track="2" role="option" aria-selected="false"><span>3. Kiln Room</span><span class="fmeta">slow arpeggio, 88 bpm</span></button></li>
+      </ul>
+      <p class="fine">Composed as note tables in JavaScript and played with WebAudio oscillators. The step grid lights up as each note fires.</p>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-contact" data-app="contact" data-title="Contact" data-icon="#i-mail"
+           style="--x:620px;--y:120px;--w:460px;--h:540px" role="dialog" aria-label="Contact window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-mail"/></svg>
+      <h2 class="ttitle">Contact Juno</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Contact"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Contact"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Contact"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body doc">
+      <p>Booking projects for early 2027. Tell me what you are making, when it needs to exist, and what will make it a success. I reply within two working days.</p>
+      <p class="fine">Prefer email? <a href="mailto:hello@junohart.example">hello@junohart.example</a> (fictional address, this is a demo portfolio).</p>
+      <form id="contact-form" novalidate>
+        <label>Your name
+          <input name="name" type="text" autocomplete="name" required>
+        </label>
+        <label>Your email
+          <input name="email" type="email" autocomplete="email" required>
+        </label>
+        <label>What are you making?
+          <textarea name="message" rows="5" required></textarea>
+        </label>
+        <p class="form-error" id="contact-error" role="alert" hidden></p>
+        <p class="form-ok" id="contact-ok" role="status" hidden></p>
+        <button type="submit" class="btn primary">Send message</button>
+      </form>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-trash" data-app="trash" data-title="Trash" data-icon="#i-trash"
+           style="--x:840px;--y:180px;--w:420px;--h:400px" role="dialog" aria-label="Trash window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-trash"/></svg>
+      <h2 class="ttitle">Trash</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Trash"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Trash"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Trash"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body">
+      <ul class="file-list" id="trash-list">
+        <li class="trash-item"><span class="fname">final_FINAL_v9_actually.psd</span><span class="fmeta">48 MB, from a past life</span></li>
+        <li class="trash-item"><span class="fname">untitled-47.html</span><span class="fmeta">the carousel era</span></li>
+        <li class="trash-item"><span class="fname">regrets.txt</span><span class="fmeta">mostly about a dropdown menu</span></li>
+        <li class="trash-item"><span class="fname">autoplay-video.mp4</span><span class="fmeta">muted, then deleted</span></li>
+      </ul>
+      <p class="fine" id="trash-status">4 items. Some of these were load-bearing once.</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="empty-trash">Empty trash</button>
+        <button type="button" class="btn" id="restore-trash" hidden>Undo, bring it back</button>
+      </div>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  <article class="window" id="win-help" data-app="help" data-title="Help" data-icon="#i-help"
+           style="--x:480px;--y:200px;--w:500px;--h:520px" role="dialog" aria-label="Help window">
+    <header class="titlebar">
+      <svg class="ticon" aria-hidden="true"><use href="#i-help"/></svg>
+      <h2 class="ttitle">Help and shortcuts</h2>
+      <span class="tcontrols">
+        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Help"><span aria-hidden="true">_</span></button>
+        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Help"><span aria-hidden="true">▢</span></button>
+        <button type="button" class="tbtn" data-act="close" aria-label="Close Help"><span aria-hidden="true">×</span></button>
+      </span>
+    </header>
+    <div class="win-body doc">
+      <h3>Getting around</h3>
+      <p>Double-click a desktop icon to open it (single tap on touch screens). Drag windows by their title bars, resize from the bottom-right corner, and use the bar at the edge of the screen to switch between open windows. The whole desktop re-skins: try Win95, Mac classic, Cyberpunk and Glass from the theme switcher.</p>
+      <h3>Keyboard shortcuts</h3>
+      <table class="keys">
+        <tbody>
+          <tr><th scope="row"><kbd>Alt</kbd>+<kbd>`</kbd></th><td>Cycle to the next window</td></tr>
+          <tr><th scope="row"><kbd>Alt</kbd>+<kbd>T</kbd></th><td>Open Terminal</td></tr>
+          <tr><th scope="row"><kbd>Alt</kbd>+<kbd>P</kbd></th><td>Open Projects</td></tr>
+          <tr><th scope="row"><kbd>Alt</kbd>+<kbd>M</kbd></th><td>Open Pocket Tunes</td></tr>
+          <tr><th scope="row"><kbd>Esc</kbd></th><td>Close menu, or minimise the active window</td></tr>
+          <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Terminal command history</td></tr>
+          <tr><th scope="row"><kbd>Tab</kbd></th><td>Move through icons, windows and controls</td></tr>
+        </tbody>
+      </table>
+      <h3>Sound</h3>
+      <p>UI clicks and beeps are off by default. Turn them on with the sound toggle in the bar. Pocket Tunes only plays when you press Play.</p>
+      <h3>About JunoOS</h3>
+      <p>JunoOS is a fictional operating system drawn entirely with CSS and SVG. No real OS logos or assets. Juno Hart is fictional too, but the window manager is very real.</p>
+    </div>
+    <span class="resize" aria-hidden="true"></span>
+  </article>
+
+  </section>
+
+  <!-- Start / Apple-style menu -->
+  <div id="start-menu" hidden role="menu" aria-label="JunoOS menu">
+    <p class="menu-brand" aria-hidden="true">JunoOS</p>
+    <button type="button" role="menuitem" data-open="readme">Read Me</button>
+    <button type="button" role="menuitem" data-open="projects">Projects</button>
+    <button type="button" role="menuitem" data-open="terminal">Terminal</button>
+    <button type="button" role="menuitem" data-open="music">Pocket Tunes</button>
+    <button type="button" role="menuitem" data-open="contact">Contact</button>
+    <button type="button" role="menuitem" data-open="help">Help and shortcuts</button>
+    <hr>
+    <p class="menu-label" id="menu-theme-label">Desktop skin</p>
+    <div class="menu-themes" role="group" aria-labelledby="menu-theme-label">
+      <button type="button" data-theme-set="win95">Win95</button>
+      <button type="button" data-theme-set="mac">Mac classic</button>
+      <button type="button" data-theme-set="cyber">Cyberpunk</button>
+      <button type="button" data-theme-set="glass">Glass</button>
+    </div>
+    <hr>
+    <button type="button" role="menuitem" id="menu-sound">Sound: off</button>
+    <button type="button" role="menuitem" id="menu-shutdown">Shut down…</button>
+  </div>
+</main>
+
+<!-- Taskbar / menu bar / dock: one element, repositioned per skin -->
+<footer id="bar">
+  <button type="button" id="start-btn" aria-haspopup="menu" aria-expanded="false">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 8h18" stroke="currentColor" stroke-width="2"/><path d="M9 21h6" stroke="currentColor" stroke-width="2"/></svg>
+    <span class="start-label">Start</span>
+  </button>
+  <div id="task-buttons" role="group" aria-label="Open windows"></div>
+  <div class="bar-right">
+    <div class="theme-switch" role="group" aria-label="Desktop skin">
+      <button type="button" data-theme-set="win95" aria-pressed="true">Win95</button>
+      <button type="button" data-theme-set="mac" aria-pressed="false">Mac</button>
+      <button type="button" data-theme-set="cyber" aria-pressed="false">Cyber</button>
+      <button type="button" data-theme-set="glass" aria-pressed="false">Glass</button>
+    </div>
+    <button type="button" id="sound-btn" aria-pressed="false" aria-label="Toggle UI sound effects">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9H4z" fill="currentColor"/><path class="sound-waves" d="M17 9c1.5 1.8 1.5 4.2 0 6M19.5 6.5c3 3.4 3 7.6 0 11" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span id="sound-label">Sound off</span>
+    </button>
+    <p id="clock" aria-label="Current time">--:--</p>
+  </div>
+</footer>
+
+<p class="sr-only" id="announcer" aria-live="polite"></p>
+<noscript><p class="noscript-note">JavaScript is off, so JunoOS cannot boot. All of Juno's portfolio content is still readable below as plain documents.</p></noscript>
+
+<script src="./js/wm-core.js"></script>
+<script src="./js/terminal-core.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>
