@@ -1,82 +1,54 @@
-# JunoOS: retro OS desktop portfolio
+# JunoOS 95 — retro OS desktop portfolio
 
-A fictional creative developer's portfolio presented as a working fake desktop
-operating system. Draggable windows, a real terminal, a chiptune player
-synthesised with WebAudio, project apps, a contact form, and a trash can with
-opinions. Part of the design-lab project; design system in `DESIGN.md`.
+Juno Hart's actual computer, left mid-work. A fictional 1995 desktop OS
+(Win95 grammar, original name/icons/artwork throughout) that is also a
+portfolio: you learn who Juno is by using her machine — opening her project
+programs, reading her files, checking her Recycle Bin, and finding what she
+hid in the DOS prompt.
 
-## Variants (desktop skins)
+**One identity, committed.** V1 wore four skins over identical modern
+document windows. V2 deletes three costumes and the skin-picker, and spends
+the budget on depth: a shared filesystem, programs that do the thing they
+describe, and period behaviour everywhere. Customisation survives *inside
+the fiction* — Display Properties wallpaper patterns, screensavers and
+colour schemes are user settings, not alternate skins.
 
-One DOM, four skins, switched live from the bar, the Start menu, or the
-terminal (`theme cyber`). The switcher re-tokens window chrome, bar position,
-icons, fonts and desktop surface; choice persists in localStorage.
+## What's on the machine
 
-- **Win95 tacky** (default): teal desktop, grey bevels, navy title bars,
-  bottom taskbar, vertical Start-menu brand strip. Period copy, instant motion.
-- **Mac classic**: dithered grey desktop, 1px black windows with hard offset
-  shadows, striped active title bar, controls on the left, top menu bar,
-  Silkscreen bitmap labels.
-- **Cyberpunk**: near-black grid desktop with scanlines, chamfered neon
-  windows, cyan and magenta, Space Grotesk and JetBrains Mono, glow on accent
-  elements only.
-- **Modern glass**: blurred translucent windows over a deep gradient desktop,
-  floating pill dock, Onest type. The quiet skin.
+- **A real filesystem** (`C:\JUNO`) behind four views that never disagree:
+  Explorer, the desktop, JunoDOS and the Recycle Bin. Delete in one, it
+  moves in all. `echo hi > note.txt` in DOS opens in Notepad. Persisted.
+- **Working project programs**, not case-study pages: Tidepool redraws
+  harmonic tide curves per beach/date (Save PNG), Kiln mixes named glazes
+  on a vessel and books kiln shelves, Fieldnotes Radio scrubs a waveform
+  with a synced transcript and tagging, Paperplane Post folds and flies a
+  letter (a reply lands in the Inbox). Case-study facts live in
+  Help ▸ About, where a real program would put them.
+- **System depth:** Explorer (icon/details, sortable, folder tree),
+  Notepad (save/find/unsaved-changes dialog), JunoDOS Prompt (dir/cd/tree/
+  type/start/tab completion over the real FS), Inbox + Compose (validation,
+  Outbox progress, Sent Items), WinHelp-style Help, Display Properties,
+  Control Panel, Run, Find, Minefield, Paint, Pocket Tunes (4-bar
+  chiptunes, channel mutes), Recycle Bin with restore/empty.
+- **Period behaviour:** instant chrome motion, 1:1 drag with magnetic snap
+  and dotted preview, minimise streak, Alt+Tab overlay, Alt+Space window
+  menu, complete menus with greyed items, context menus everywhere,
+  synthesised sound scheme after first gesture (startup chime on the
+  first post-boot click/key; tray mute is the master mute, Pocket Tunes
+  keeps its own volume), BIOS POST → splash boot,
+  screensaver, shutdown ("It is now safe to close this tab"), BSOD on
+  Ctrl+Alt+Del.
+- **JunoCE under 720px:** the handheld edition — same filesystem and
+  programs, maximised apps, CE taskbar, full-height Start menu, DOS quick
+  commands. Not a shrunk desktop, not a skin.
 
-## Techniques borrowed
+## Tech
 
-- Window manager as portfolio (playbook section 9, site 7): focus and z-order,
-  minimise, maximise, close, drag with title-bar clamping, resize handle,
-  per-window task buttons, keyboard cycling.
-- Interaction rigour from the reference sites inside period chrome: visible
-  focus, aria labels on every control, announcements for window state,
-  reduced-motion boot skip, no-JS stacked-document fallback.
-- Synthesised UI sound (WebAudio ticks and beeps), off by default behind a
-  persisted toggle, in the spirit of the adamperlis pattern.
-- Boot screen as brand moment (surya loader idea), skippable by click, button
-  or key, and skipped entirely under `prefers-reduced-motion` or on repeat
-  visits in the same session.
-- Tokenised theme remapping (`--t-*` style custom properties) so four skins
-  share one component set with zero hard-coded colour in components.
+Vanilla HTML/CSS/JS, no build step, relative paths, works on GitHub Pages
+and `file://`. Pure cores (`fs-core.js`, `wm-core.js`, `terminal-core.js`)
+are node-testable; see `DESIGN.md` for the module map. Free fonts only:
+Arimo (chrome), VT323 (DOS/boot), IBM Plex Mono (Notepad), Libre Franklin
+(splash wordmark). All icons are original 16×16 pixel art. Zero
+Microsoft/Apple assets, names or sounds.
 
-## How to run
-
-Static site, no build step. Open `index.html` directly (file:// works), or
-serve the folder:
-
-```sh
-python3 -m http.server 8000
-# then visit http://localhost:8000/
-```
-
-All paths are relative, so it works from a GitHub Pages project subpath.
-Only external dependency is Google Fonts (VT323, Silkscreen, Space Grotesk,
-JetBrains Mono, Onest); the desktop stays fully usable if fonts fail.
-
-## Shortcuts
-
-| Keys | Action |
-| --- | --- |
-| Alt + ` (backtick) | Cycle to the next window (Alt+Tab is attempted too, but the host OS often captures it) |
-| Alt + T | Open Terminal |
-| Alt + P | Open Projects |
-| Alt + M | Open Pocket Tunes |
-| Esc | Close menu, or minimise the active window |
-| Up / Down in terminal | Command history |
-| Double-click title bar | Maximise or restore |
-| Double-click desktop icon | Open (single tap on touch, Enter when focused) |
-
-Terminal commands: `help`, `about`, `projects`, `open <name>`, `contact`,
-`theme <win95|mac|cyber|glass>`, `music play|stop`, `ls`, `cat readme`,
-`date`, `whoami`, `echo`, `clear`, `exit`. There may be others. Try `sudo`.
-
-## Files
-
-- `index.html`: desktop, icons, all windows and content
-- `css/style.css`: skin tokens and components
-- `js/app.js`: window manager wiring, boot, themes, player, forms
-- `js/wm-core.js`: pure drag/resize/z-order/cycling helpers (node-testable)
-- `js/terminal-core.js`: pure terminal command interpreter (node-testable)
-- `assets/favicon.svg`, `404.html`, `DESIGN.md`
-
-Juno Hart and JunoOS are fictional. No real OS logos or assets; all chrome is
-CSS and authored inline SVG.
+Juno Hart and JunoOS are fictional. Everything on the machine works.

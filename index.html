@@ -1,508 +1,127 @@
 <!doctype html>
-<html lang="en" data-theme="win95">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Juno Hart, creative developer. JunoOS desktop portfolio</title>
-<meta name="description" content="The portfolio of fictional creative developer Juno Hart, presented as a working fake desktop OS: draggable windows, a real terminal, a chiptune player, and four switchable skins.">
+<title>JunoOS 95 — Juno Hart's computer</title>
+<meta name="description" content="Juno Hart's actual computer, left mid-work. Open her project programs, read her files, check the Recycle Bin. A fictional 1995 desktop OS, built in the browser.">
 <meta name="theme-color" content="#008080">
 <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Onest:wght@400;500;600&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;700&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=IBM+Plex+Mono:wght@400;700&family=Libre+Franklin:ital,wght@1,800&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./css/style.css">
-<script>
-document.documentElement.classList.add('js');
-try {
-  var t = localStorage.getItem('junoos-theme');
-  if (['win95','mac','cyber','glass'].indexOf(t) > -1) document.documentElement.dataset.theme = t;
-} catch (e) {}
-</script>
+<script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
-<a class="skip" href="#desktop-icons">Skip to desktop icons</a>
-
-<!-- Boot sequence: shown by JS only, skippable, skipped under reduced motion -->
-<div id="boot" hidden role="dialog" aria-label="JunoOS is starting">
-  <div class="boot-inner">
-    <p class="boot-logo">JunoOS</p>
-    <p class="boot-sub">a portfolio that boots</p>
-    <pre id="boot-log" aria-hidden="true"></pre>
-    <div class="boot-bar" aria-hidden="true"><span id="boot-fill"></span></div>
-    <button id="boot-skip" type="button">Skip boot</button>
-  </div>
-</div>
-
-<!-- Shutdown easter egg -->
-<div id="shutdown" hidden role="dialog" aria-label="JunoOS has shut down">
-  <div class="boot-inner">
-    <p class="boot-logo small">It is now safe to<br>close this tab.</p>
-    <p class="boot-sub">JunoOS has shut down. Thanks for visiting.</p>
-    <button id="restart" type="button">Restart JunoOS</button>
-  </div>
-</div>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="i-doc" viewBox="0 0 48 48"><path d="M12 4h16l8 8v32H12z" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M28 4v8h8" fill="none" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M17 20h14M17 26h14M17 32h9" stroke="var(--icon-accent,#000080)" stroke-width="2.5"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 48 48"><path d="M4 12a2 2 0 0 1 2-2h12l4 5h20a2 2 0 0 1 2 2v21a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="var(--icon-folder,#ffe08a)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M4 18h40" stroke="var(--icon-line,#000)" stroke-width="2"/></symbol>
-    <symbol id="i-term" viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" fill="var(--icon-dark,#000)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M12 17l8 7-8 7" fill="none" stroke="var(--icon-accent2,#33ff66)" stroke-width="3"/><path d="M24 33h12" stroke="var(--icon-accent2,#33ff66)" stroke-width="3"/></symbol>
-    <symbol id="i-music" viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="3" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><circle cx="17" cy="24" r="6" fill="none" stroke="var(--icon-line,#000)" stroke-width="2"/><circle cx="31" cy="24" r="6" fill="none" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M6 16h36" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M15 24h4M29 24h4" stroke="var(--icon-accent,#000080)" stroke-width="2.5"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 48 48"><rect x="5" y="11" width="38" height="27" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M5 13l19 14L43 13" fill="none" stroke="var(--icon-accent,#000080)" stroke-width="2.5"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 48 48"><path d="M12 14h24l-2.5 28h-19z" fill="var(--icon-paper,#e8e8e8)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M8 14h32M19 14V9h10v5" fill="none" stroke="var(--icon-line,#000)" stroke-width="2.5"/><path d="M19 21v14M24 21v14M29 21v14" stroke="var(--icon-accent,#808080)" stroke-width="2.5"/></symbol>
-    <symbol id="i-help" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M18 18a6 6 0 1 1 8 5c-1.6.7-2 1.8-2 4" fill="none" stroke="var(--icon-accent,#000080)" stroke-width="3"/><circle cx="24" cy="34" r="2.2" fill="var(--icon-accent,#000080)"/></symbol>
-    <symbol id="i-wave" viewBox="0 0 48 48"><rect x="5" y="8" width="38" height="32" fill="var(--icon-dark,#06222e)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M8 28c5-8 9-8 14 0s9 8 14 0" fill="none" stroke="var(--icon-accent2,#5fd4ff)" stroke-width="3"/><path d="M8 35c5-8 9-8 14 0s9 8 14 0" fill="none" stroke="var(--icon-paper,#fff)" stroke-width="2.5" opacity=".7"/></symbol>
-    <symbol id="i-radio" viewBox="0 0 48 48"><rect x="7" y="18" width="34" height="22" fill="var(--icon-folder,#f4a259)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M12 18L38 6" stroke="var(--icon-line,#000)" stroke-width="2.5"/><circle cx="17" cy="29" r="5" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M27 25h10M27 30h10M27 35h6" stroke="var(--icon-line,#000)" stroke-width="2.5"/></symbol>
-    <symbol id="i-plane" viewBox="0 0 48 48"><path d="M44 6L6 22l13 5 4 13 7-9 10 6z" fill="var(--icon-paper,#fff)" stroke="var(--icon-line,#000)" stroke-width="2" stroke-linejoin="round"/><path d="M19 27L44 6" stroke="var(--icon-accent,#000080)" stroke-width="2"/></symbol>
-    <symbol id="i-kiln" viewBox="0 0 48 48"><path d="M12 42V24a12 12 0 0 1 24 0v18z" fill="var(--icon-folder,#c96f4a)" stroke="var(--icon-line,#000)" stroke-width="2"/><path d="M19 42V30a5 5 0 0 1 10 0v12z" fill="var(--icon-dark,#2b1608)"/><path d="M24 36c-2-3 2-4 0-7 3 2 4 5 0 7z" fill="var(--icon-accent2,#ffb000)"/></symbol>
-  </defs>
-</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-computer" viewBox="0 0 32 32"><path fill="#000000" d="M2 2h28v2h-28zM2 4h2v2h-2zM28 4h2v2h-2zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM2 22h28v2h-28zM10 24h2v2h-2zM22 24h2v2h-2zM8 26h2v2h-2zM26 26h2v2h-2zM6 28h22v2h-22z"/><path fill="#ffffff" d="M4 4h24v2h-24zM4 6h2v2h-2zM26 6h2v2h-2zM4 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM10 10h12v2h-12zM26 10h2v2h-2zM4 12h2v2h-2zM10 12h2v2h-2zM20 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM10 14h12v2h-12zM26 14h2v2h-2zM4 16h2v2h-2zM26 16h2v2h-2zM4 18h2v2h-2zM26 18h2v2h-2zM4 20h12v2h-12zM20 20h8v2h-8z"/><path fill="#008080" d="M6 6h20v2h-20zM6 8h2v2h-2zM24 8h2v2h-2zM6 10h2v2h-2zM24 10h2v2h-2zM6 12h2v2h-2zM24 12h2v2h-2zM6 14h2v2h-2zM24 14h2v2h-2zM6 16h2v2h-2zM24 16h2v2h-2zM6 18h20v2h-20z"/><path fill="#00a8a8" d="M8 8h16v2h-16zM8 10h2v2h-2zM22 10h2v2h-2zM8 12h2v2h-2zM22 12h2v2h-2zM8 14h2v2h-2zM22 14h2v2h-2zM8 16h16v2h-16z"/><path fill="#7fd4ff" d="M12 12h8v2h-8z"/><path fill="#c00000" d="M16 20h4v2h-4z"/><path fill="#c0c0c0" d="M12 24h10v2h-10zM10 26h16v2h-16z"/></symbol>
+<symbol id="i-bin" viewBox="0 0 32 32"><path fill="#000000" d="M10 2h12v2h-12zM8 4h2v2h-2zM22 4h2v2h-2zM4 6h24v2h-24zM4 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM26 10h2v2h-2zM4 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM26 14h2v2h-2zM4 16h2v2h-2zM26 16h2v2h-2zM4 18h2v2h-2zM26 18h2v2h-2zM6 20h2v2h-2zM24 20h2v2h-2zM6 22h2v2h-2zM24 22h2v2h-2zM6 24h2v2h-2zM24 24h2v2h-2zM8 26h16v2h-16z"/><path fill="#ffffff" d="M10 4h12v2h-12z"/><path fill="#c0c0c0" d="M6 8h20v2h-20zM6 10h2v2h-2zM10 10h2v2h-2zM14 10h2v2h-2zM18 10h2v2h-2zM22 10h2v2h-2zM6 12h2v2h-2zM10 12h2v2h-2zM14 12h2v2h-2zM18 12h2v2h-2zM22 12h2v2h-2zM6 14h2v2h-2zM10 14h2v2h-2zM14 14h2v2h-2zM18 14h2v2h-2zM22 14h2v2h-2zM6 16h2v2h-2zM10 16h2v2h-2zM14 16h2v2h-2zM18 16h2v2h-2zM22 16h2v2h-2zM6 18h2v2h-2zM10 18h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM22 18h2v2h-2zM8 20h2v2h-2zM12 20h2v2h-2zM16 20h2v2h-2zM20 20h2v2h-2zM8 22h2v2h-2zM12 22h2v2h-2zM16 22h2v2h-2zM20 22h2v2h-2zM8 24h16v2h-16z"/><path fill="#808080" d="M8 10h2v2h-2zM12 10h2v2h-2zM16 10h2v2h-2zM20 10h2v2h-2zM24 10h2v2h-2zM8 12h2v2h-2zM12 12h2v2h-2zM16 12h2v2h-2zM20 12h2v2h-2zM24 12h2v2h-2zM8 14h2v2h-2zM12 14h2v2h-2zM16 14h2v2h-2zM20 14h2v2h-2zM24 14h2v2h-2zM8 16h2v2h-2zM12 16h2v2h-2zM16 16h2v2h-2zM20 16h2v2h-2zM24 16h2v2h-2zM8 18h2v2h-2zM12 18h2v2h-2zM16 18h2v2h-2zM20 18h2v2h-2zM24 18h2v2h-2zM10 20h2v2h-2zM14 20h2v2h-2zM18 20h2v2h-2zM22 20h2v2h-2zM10 22h2v2h-2zM14 22h2v2h-2zM18 22h2v2h-2zM22 22h2v2h-2z"/></symbol>
+<symbol id="i-bin-full" viewBox="0 0 32 32"><path fill="#000000" d="M8 2h2v2h-2zM12 2h2v2h-2zM16 2h2v2h-2zM20 2h2v2h-2zM6 4h2v2h-2zM10 4h2v2h-2zM14 4h2v2h-2zM18 4h2v2h-2zM22 4h2v2h-2zM4 6h24v2h-24zM4 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM26 10h2v2h-2zM4 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM26 14h2v2h-2zM4 16h2v2h-2zM26 16h2v2h-2zM4 18h2v2h-2zM26 18h2v2h-2zM6 20h2v2h-2zM24 20h2v2h-2zM6 22h2v2h-2zM24 22h2v2h-2zM6 24h2v2h-2zM24 24h2v2h-2zM8 26h16v2h-16z"/><path fill="#f6ead8" d="M10 2h2v2h-2zM18 2h2v2h-2zM12 4h2v2h-2z"/><path fill="#fff8dc" d="M14 2h2v2h-2zM8 4h2v2h-2zM16 4h2v2h-2zM20 4h2v2h-2z"/><path fill="#c0c0c0" d="M6 8h20v2h-20zM6 10h2v2h-2zM10 10h2v2h-2zM14 10h2v2h-2zM18 10h2v2h-2zM22 10h2v2h-2zM6 12h2v2h-2zM10 12h2v2h-2zM14 12h2v2h-2zM18 12h2v2h-2zM22 12h2v2h-2zM6 14h2v2h-2zM10 14h2v2h-2zM14 14h2v2h-2zM18 14h2v2h-2zM22 14h2v2h-2zM6 16h2v2h-2zM10 16h2v2h-2zM14 16h2v2h-2zM18 16h2v2h-2zM22 16h2v2h-2zM6 18h2v2h-2zM10 18h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM22 18h2v2h-2zM8 20h2v2h-2zM12 20h2v2h-2zM16 20h2v2h-2zM20 20h2v2h-2zM8 22h2v2h-2zM12 22h2v2h-2zM16 22h2v2h-2zM20 22h2v2h-2zM8 24h16v2h-16z"/><path fill="#808080" d="M8 10h2v2h-2zM12 10h2v2h-2zM16 10h2v2h-2zM20 10h2v2h-2zM24 10h2v2h-2zM8 12h2v2h-2zM12 12h2v2h-2zM16 12h2v2h-2zM20 12h2v2h-2zM24 12h2v2h-2zM8 14h2v2h-2zM12 14h2v2h-2zM16 14h2v2h-2zM20 14h2v2h-2zM24 14h2v2h-2zM8 16h2v2h-2zM12 16h2v2h-2zM16 16h2v2h-2zM20 16h2v2h-2zM24 16h2v2h-2zM8 18h2v2h-2zM12 18h2v2h-2zM16 18h2v2h-2zM20 18h2v2h-2zM24 18h2v2h-2zM10 20h2v2h-2zM14 20h2v2h-2zM18 20h2v2h-2zM22 20h2v2h-2zM10 22h2v2h-2zM14 22h2v2h-2zM18 22h2v2h-2zM22 22h2v2h-2z"/></symbol>
+<symbol id="i-text" viewBox="0 0 32 32"><path fill="#000000" d="M8 0h16v2h-16zM8 2h2v2h-2zM22 2h4v2h-4zM8 4h2v2h-2zM22 4h2v2h-2zM26 4h2v2h-2zM8 6h2v2h-2zM22 6h6v2h-6zM8 8h2v2h-2zM26 8h2v2h-2zM8 10h2v2h-2zM26 10h2v2h-2zM8 12h2v2h-2zM26 12h2v2h-2zM8 14h2v2h-2zM26 14h2v2h-2zM8 16h2v2h-2zM26 16h2v2h-2zM8 18h2v2h-2zM26 18h2v2h-2zM8 20h2v2h-2zM26 20h2v2h-2zM8 22h2v2h-2zM26 22h2v2h-2zM8 24h2v2h-2zM26 24h2v2h-2zM8 26h20v2h-20z"/><path fill="#ffffff" d="M10 2h12v2h-12zM10 4h12v2h-12zM24 4h2v2h-2zM10 6h12v2h-12zM10 8h2v2h-2zM24 8h2v2h-2zM10 10h16v2h-16zM10 12h2v2h-2zM10 14h16v2h-16zM10 16h2v2h-2zM10 18h16v2h-16zM10 20h2v2h-2zM22 20h4v2h-4zM10 22h16v2h-16zM10 24h16v2h-16z"/><path fill="#000080" d="M12 8h12v2h-12zM12 12h14v2h-14zM12 16h14v2h-14zM12 20h10v2h-10z"/></symbol>
+<symbol id="i-folder" viewBox="0 0 32 32"><path fill="#000000" d="M4 2h12v2h-12zM2 4h2v2h-2zM16 4h12v2h-12zM2 6h2v2h-2zM28 6h2v2h-2zM0 8h2v2h-2zM30 8h2v2h-2zM0 10h2v2h-2zM30 10h2v2h-2zM0 12h2v2h-2zM30 12h2v2h-2zM0 14h2v2h-2zM30 14h2v2h-2zM0 16h2v2h-2zM30 16h2v2h-2zM0 18h2v2h-2zM30 18h2v2h-2zM0 20h2v2h-2zM30 20h2v2h-2zM0 22h2v2h-2zM30 22h2v2h-2zM0 24h32v2h-32z"/><path fill="#ffe08a" d="M4 4h12v2h-12zM4 6h24v2h-24zM2 8h28v2h-28zM2 10h2v2h-2zM2 12h2v2h-2zM6 12h22v2h-22zM2 14h2v2h-2zM6 14h22v2h-22zM2 16h2v2h-2zM6 16h22v2h-22zM2 18h2v2h-2zM6 18h22v2h-22zM2 20h2v2h-2zM6 20h22v2h-22zM2 22h2v2h-2z"/><path fill="#f2c230" d="M4 10h26v2h-26zM4 12h2v2h-2zM28 12h2v2h-2zM4 14h2v2h-2zM28 14h2v2h-2zM4 16h2v2h-2zM28 16h2v2h-2zM4 18h2v2h-2zM28 18h2v2h-2zM4 20h2v2h-2zM28 20h2v2h-2zM4 22h26v2h-26z"/></symbol>
+<symbol id="i-folder-open" viewBox="0 0 32 32"><path fill="#000000" d="M4 2h12v2h-12zM2 4h2v2h-2zM16 4h12v2h-12zM2 6h2v2h-2zM28 6h2v2h-2zM0 8h2v2h-2zM30 8h2v2h-2zM0 10h2v2h-2zM30 10h2v2h-2zM2 12h2v2h-2zM30 12h2v2h-2zM2 14h2v2h-2zM30 14h2v2h-2zM2 16h2v2h-2zM30 16h2v2h-2zM2 18h2v2h-2zM30 18h2v2h-2zM2 20h2v2h-2zM30 20h2v2h-2zM2 22h2v2h-2zM30 22h2v2h-2zM2 24h28v2h-28z"/><path fill="#ffe08a" d="M4 4h12v2h-12zM4 6h2v2h-2zM26 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM4 12h26v2h-26zM4 14h2v2h-2zM8 14h20v2h-20zM4 16h2v2h-2zM8 16h20v2h-20zM4 18h2v2h-2zM8 18h20v2h-20zM4 20h2v2h-2zM8 20h20v2h-20zM4 22h2v2h-2z"/><path fill="#ffffff" d="M6 6h20v2h-20zM4 8h24v2h-24z"/><path fill="#f2c230" d="M4 10h26v2h-26zM6 14h2v2h-2zM28 14h2v2h-2zM6 16h2v2h-2zM28 16h2v2h-2zM6 18h2v2h-2zM28 18h2v2h-2zM6 20h2v2h-2zM28 20h2v2h-2zM6 22h24v2h-24z"/></symbol>
+<symbol id="i-dos" viewBox="0 0 32 32"><path fill="#000000" d="M2 2h28v2h-28zM2 4h2v2h-2zM28 4h2v2h-2zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM8 16h16v2h-16zM28 16h2v2h-2zM2 18h2v2h-2zM8 18h2v2h-2zM14 18h12v2h-12zM28 18h2v2h-2zM2 20h2v2h-2zM8 20h2v2h-2zM14 20h2v2h-2zM20 20h4v2h-4zM26 20h2v2h-2zM2 22h2v2h-2zM8 22h16v2h-16zM26 22h2v2h-2zM2 24h2v2h-2zM28 24h2v2h-2zM2 26h2v2h-2zM28 26h2v2h-2zM2 28h28v2h-28z"/><path fill="#404040" d="M4 4h24v2h-24zM4 6h2v2h-2zM10 6h18v2h-18zM4 8h2v2h-2zM10 8h18v2h-18zM4 10h2v2h-2zM10 10h18v2h-18zM4 12h24v2h-24zM4 14h2v2h-2zM26 14h2v2h-2zM4 16h2v2h-2zM26 16h2v2h-2zM4 18h2v2h-2zM4 20h2v2h-2zM4 22h2v2h-2zM4 24h2v2h-2zM26 24h2v2h-2zM4 26h24v2h-24z"/><path fill="#ffffff" d="M6 6h4v2h-4zM6 8h4v2h-4zM6 10h4v2h-4zM10 18h4v2h-4zM10 20h4v2h-4zM16 20h4v2h-4z"/><path fill="#c0c0c0" d="M6 14h20v2h-20zM6 16h2v2h-2zM24 16h2v2h-2zM6 18h2v2h-2zM26 18h2v2h-2zM6 20h2v2h-2zM24 20h2v2h-2zM6 22h2v2h-2zM24 22h2v2h-2zM6 24h20v2h-20z"/></symbol>
+<symbol id="i-music" viewBox="0 0 32 32"><path fill="#000000" d="M4 2h24v2h-24zM2 4h2v2h-2zM28 4h2v2h-2zM2 6h2v2h-2zM6 6h20v2h-20zM28 6h2v2h-2zM2 8h2v2h-2zM6 8h2v2h-2zM24 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM6 10h2v2h-2zM24 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM6 12h2v2h-2zM24 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM6 14h20v2h-20zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM6 18h8v2h-8zM18 18h8v2h-8zM28 18h2v2h-2zM2 20h2v2h-2zM6 20h2v2h-2zM12 20h2v2h-2zM18 20h2v2h-2zM24 20h2v2h-2zM28 20h2v2h-2zM2 22h2v2h-2zM6 22h2v2h-2zM12 22h2v2h-2zM18 22h2v2h-2zM24 22h2v2h-2zM28 22h2v2h-2zM2 24h2v2h-2zM6 24h8v2h-8zM18 24h8v2h-8zM28 24h2v2h-2zM2 26h2v2h-2zM28 26h2v2h-2zM4 28h24v2h-24z"/><path fill="#c0c0c0" d="M4 4h24v2h-24zM4 6h2v2h-2zM26 6h2v2h-2zM4 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM26 10h2v2h-2zM4 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM26 14h2v2h-2zM4 16h24v2h-24zM4 18h2v2h-2zM14 18h4v2h-4zM26 18h2v2h-2zM4 20h2v2h-2zM14 20h4v2h-4zM26 20h2v2h-2zM4 22h2v2h-2zM14 22h4v2h-4zM26 22h2v2h-2zM4 24h2v2h-2zM14 24h4v2h-4zM26 24h2v2h-2zM4 26h24v2h-24z"/><path fill="#404040" d="M8 8h16v2h-16zM8 10h2v2h-2zM14 10h4v2h-4zM22 10h2v2h-2zM8 12h16v2h-16z"/><path fill="#ffffff" d="M10 10h4v2h-4zM18 10h4v2h-4zM8 20h4v2h-4zM20 20h4v2h-4zM8 22h4v2h-4zM20 22h4v2h-4z"/></symbol>
+<symbol id="i-mail" viewBox="0 0 32 32"><path fill="#000000" d="M2 4h28v2h-28zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM6 8h2v2h-2zM24 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM8 10h2v2h-2zM22 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM10 12h2v2h-2zM20 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM12 14h2v2h-2zM18 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM14 16h4v2h-4zM28 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM2 22h2v2h-2zM28 22h2v2h-2zM2 24h28v2h-28z"/><path fill="#ffffff" d="M4 6h24v2h-24zM4 8h2v2h-2zM8 8h16v2h-16zM26 8h2v2h-2zM4 10h4v2h-4zM10 10h12v2h-12zM24 10h4v2h-4zM4 12h6v2h-6zM12 12h8v2h-8zM22 12h6v2h-6zM4 14h8v2h-8zM14 14h4v2h-4zM20 14h8v2h-8zM4 16h10v2h-10zM18 16h10v2h-10zM4 18h24v2h-24zM4 20h24v2h-24zM4 22h24v2h-24z"/></symbol>
+<symbol id="i-tidepool" viewBox="0 0 32 32"><path fill="#000000" d="M2 0h28v2h-28zM2 2h2v2h-2zM30 2h2v2h-2zM2 4h2v2h-2zM30 4h2v2h-2zM2 6h2v2h-2zM30 6h2v2h-2zM2 8h2v2h-2zM30 8h2v2h-2zM2 10h2v2h-2zM30 10h2v2h-2zM2 12h2v2h-2zM30 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM30 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM2 22h2v2h-2zM28 22h2v2h-2zM2 24h2v2h-2zM28 24h2v2h-2zM2 26h28v2h-28z"/><path fill="#06222e" d="M4 2h22v2h-22zM4 4h20v2h-20zM4 6h22v2h-22zM4 8h2v2h-2zM12 8h6v2h-6zM24 8h6v2h-6zM4 10h2v2h-2zM14 10h2v2h-2zM24 10h6v2h-6zM14 12h4v2h-4zM4 16h2v2h-2zM10 16h6v2h-6zM20 16h6v2h-6zM4 20h24v2h-24zM10 22h2v2h-2zM18 22h2v2h-2zM26 22h2v2h-2z"/><path fill="#f2c230" d="M26 2h2v2h-2zM24 4h2v2h-2zM26 6h2v2h-2z"/><path fill="#ffe08a" d="M28 2h2v2h-2zM26 4h4v2h-4zM28 6h2v2h-2z"/><path fill="#bfe9ff" d="M6 8h6v2h-6zM18 8h6v2h-6zM6 10h8v2h-8zM16 10h8v2h-8z"/><path fill="#1466c3" d="M4 12h10v2h-10zM18 12h12v2h-12zM4 14h24v2h-24z"/><path fill="#7fd4ff" d="M6 16h4v2h-4zM16 16h4v2h-4zM26 16h4v2h-4zM4 18h24v2h-24z"/><path fill="#008080" d="M4 22h6v2h-6zM12 22h6v2h-6zM20 22h6v2h-6zM4 24h24v2h-24z"/></symbol>
+<symbol id="i-fieldnotes" viewBox="0 0 32 32"><path fill="#000000" d="M14 0h4v2h-4zM12 2h6v2h-6zM10 4h4v2h-4zM8 6h4v2h-4zM4 8h24v2h-24zM2 10h2v2h-2zM30 10h2v2h-2zM2 12h2v2h-2zM8 12h22v2h-22zM2 14h2v2h-2zM8 14h2v2h-2zM14 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM8 16h2v2h-2zM14 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM8 18h8v2h-8zM28 18h2v2h-2zM2 20h2v2h-2zM30 20h2v2h-2zM2 22h2v2h-2zM8 22h16v2h-16zM28 22h2v2h-2zM2 24h2v2h-2zM30 24h2v2h-2zM4 26h24v2h-24z"/><path fill="#c96f4a" d="M4 10h26v2h-26zM4 12h4v2h-4zM30 12h2v2h-2zM4 14h4v2h-4zM16 14h12v2h-12zM4 16h4v2h-4zM16 16h12v2h-12zM4 18h4v2h-4zM16 18h12v2h-12zM4 20h26v2h-26zM4 22h2v2h-2zM26 22h2v2h-2zM4 24h26v2h-26z"/><path fill="#ffffff" d="M10 14h4v2h-4zM10 16h4v2h-4z"/><path fill="#8a3b12" d="M6 22h2v2h-2zM24 22h2v2h-2z"/></symbol>
+<symbol id="i-paperplane" viewBox="0 0 32 32"><path fill="#000000" d="M26 2h4v2h-4zM22 4h4v2h-4zM30 4h2v2h-2zM18 6h4v2h-4zM14 8h4v2h-4zM26 8h4v2h-4zM10 10h4v2h-4zM22 10h4v2h-4zM6 12h4v2h-4zM18 12h4v2h-4zM2 14h4v2h-4zM14 14h4v2h-4zM2 16h2v2h-2zM8 16h4v2h-4zM16 16h2v2h-2zM2 18h2v2h-2zM6 18h6v2h-6zM20 18h2v2h-2zM4 20h8v2h-8zM24 20h2v2h-2zM10 22h2v2h-2zM24 22h2v2h-2zM10 24h2v2h-2zM16 24h4v2h-4zM10 26h6v2h-6z"/><path fill="#ffffff" d="M26 4h4v2h-4zM22 6h10v2h-10zM18 8h8v2h-8zM14 10h8v2h-8zM10 12h8v2h-8zM6 14h8v2h-8zM4 16h4v2h-4zM12 16h4v2h-4zM4 18h2v2h-2zM12 18h8v2h-8zM12 20h12v2h-12zM12 22h12v2h-12zM12 24h4v2h-4z"/></symbol>
+<symbol id="i-kiln" viewBox="0 0 32 32"><path fill="#000000" d="M10 0h12v2h-12zM8 2h2v2h-2zM24 2h2v2h-2zM6 4h2v2h-2zM28 4h2v2h-2zM4 6h2v2h-2zM30 6h2v2h-2zM4 8h2v2h-2zM30 8h2v2h-2zM4 10h2v2h-2zM30 10h2v2h-2zM4 12h2v2h-2zM30 12h2v2h-2zM4 14h2v2h-2zM30 14h2v2h-2zM4 16h2v2h-2zM12 16h10v2h-10zM30 16h2v2h-2zM4 18h2v2h-2zM12 18h2v2h-2zM18 18h2v2h-2zM22 18h2v2h-2zM4 20h2v2h-2zM12 20h2v2h-2zM16 20h6v2h-6zM30 20h2v2h-2zM4 22h2v2h-2zM12 22h2v2h-2zM18 22h2v2h-2zM22 22h2v2h-2zM4 24h2v2h-2zM12 24h10v2h-10zM30 24h2v2h-2zM4 26h2v2h-2zM30 26h2v2h-2zM4 28h26v2h-26z"/><path fill="#c96f4a" d="M10 2h14v2h-14zM8 4h20v2h-20zM6 6h6v2h-6zM20 6h10v2h-10zM6 8h4v2h-4zM22 8h8v2h-8zM6 10h4v2h-4zM22 10h8v2h-8zM6 12h6v2h-6zM20 12h10v2h-10zM6 14h24v2h-24zM6 16h4v2h-4zM24 16h6v2h-6zM6 18h4v2h-4zM26 18h6v2h-6zM6 20h4v2h-4zM24 20h6v2h-6zM6 22h4v2h-4zM26 22h6v2h-6zM6 24h4v2h-4zM24 24h6v2h-6zM6 26h24v2h-24z"/><path fill="#f2c230" d="M12 6h8v2h-8zM10 8h2v2h-2zM20 8h2v2h-2zM10 10h2v2h-2zM20 10h2v2h-2zM12 12h8v2h-8zM14 18h4v2h-4zM20 18h2v2h-2zM14 20h2v2h-2zM14 22h4v2h-4zM20 22h2v2h-2z"/><path fill="#ffe08a" d="M12 8h8v2h-8zM12 10h8v2h-8z"/><path fill="#8a3b12" d="M10 16h2v2h-2zM22 16h2v2h-2zM10 18h2v2h-2zM24 18h2v2h-2zM10 20h2v2h-2zM22 20h2v2h-2zM10 22h2v2h-2zM24 22h2v2h-2zM10 24h2v2h-2zM22 24h2v2h-2z"/></symbol>
+<symbol id="i-image" viewBox="0 0 32 32"><path fill="#000000" d="M2 0h28v2h-28zM2 2h2v2h-2zM28 2h2v2h-2zM2 4h2v2h-2zM30 4h2v2h-2zM2 6h2v2h-2zM30 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM30 14h2v2h-2zM2 16h2v2h-2zM30 16h2v2h-2zM2 18h2v2h-2zM30 18h2v2h-2zM2 20h2v2h-2zM30 20h2v2h-2zM2 22h2v2h-2zM28 22h2v2h-2zM2 24h28v2h-28z"/><path fill="#ffffff" d="M4 2h24v2h-24zM4 4h2v2h-2zM10 4h20v2h-20zM4 6h2v2h-2zM10 6h14v2h-14zM28 6h2v2h-2zM4 8h14v2h-14zM24 8h4v2h-4zM4 10h12v2h-12zM26 10h2v2h-2zM4 12h10v2h-10zM18 12h4v2h-4zM26 12h2v2h-2zM4 14h6v2h-6zM28 14h2v2h-2zM4 16h2v2h-2zM28 16h2v2h-2zM28 18h2v2h-2zM28 20h2v2h-2zM4 22h24v2h-24z"/><path fill="#f2c230" d="M6 4h4v2h-4zM6 6h4v2h-4z"/><path fill="#1a7a3c" d="M24 6h4v2h-4zM18 8h6v2h-6zM16 10h10v2h-10zM14 12h4v2h-4zM22 12h4v2h-4zM10 14h18v2h-18zM6 16h22v2h-22zM4 18h24v2h-24zM4 20h24v2h-24z"/></symbol>
+<symbol id="i-video" viewBox="0 0 32 32"><path fill="#000000" d="M2 0h28v2h-28zM2 2h2v2h-2zM28 2h2v2h-2zM2 4h2v2h-2zM6 4h20v2h-20zM28 4h2v2h-2zM2 6h2v2h-2zM6 6h2v2h-2zM12 6h14v2h-14zM28 6h2v2h-2zM2 8h2v2h-2zM6 8h2v2h-2zM14 8h12v2h-12zM28 8h2v2h-2zM2 10h2v2h-2zM6 10h2v2h-2zM16 10h10v2h-10zM28 10h2v2h-2zM2 12h2v2h-2zM6 12h2v2h-2zM18 12h8v2h-8zM28 12h2v2h-2zM2 14h2v2h-2zM6 14h2v2h-2zM16 14h10v2h-10zM28 14h2v2h-2zM2 16h2v2h-2zM6 16h2v2h-2zM14 16h12v2h-12zM28 16h2v2h-2zM2 18h2v2h-2zM6 18h2v2h-2zM12 18h14v2h-14zM28 18h2v2h-2zM2 20h2v2h-2zM6 20h20v2h-20zM28 20h2v2h-2zM2 22h2v2h-2zM28 22h2v2h-2zM2 24h28v2h-28z"/><path fill="#404040" d="M4 2h24v2h-24zM4 4h2v2h-2zM26 4h2v2h-2zM4 6h2v2h-2zM26 6h2v2h-2zM4 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM26 10h2v2h-2zM4 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM26 14h2v2h-2zM4 16h2v2h-2zM26 16h2v2h-2zM4 18h2v2h-2zM26 18h2v2h-2zM4 20h2v2h-2zM26 20h2v2h-2zM4 22h24v2h-24z"/><path fill="#ffffff" d="M8 6h4v2h-4zM8 8h6v2h-6zM8 10h8v2h-8zM8 12h10v2h-10zM8 14h8v2h-8zM8 16h6v2h-6zM8 18h4v2h-4z"/></symbol>
+<symbol id="i-help" viewBox="0 0 32 32"><path fill="#000000" d="M10 0h12v2h-12zM6 2h4v2h-4zM22 2h4v2h-4zM4 4h2v2h-2zM26 4h2v2h-2zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM2 22h2v2h-2zM28 22h2v2h-2zM2 24h2v2h-2zM28 24h2v2h-2zM4 26h2v2h-2zM26 26h2v2h-2zM6 28h4v2h-4zM22 28h4v2h-4zM10 30h12v2h-12z"/><path fill="#ffffff" d="M10 2h12v2h-12zM6 4h20v2h-20zM4 6h8v2h-8zM20 6h8v2h-8zM4 8h6v2h-6zM14 8h4v2h-4zM22 8h6v2h-6zM4 10h6v2h-6zM14 10h4v2h-4zM22 10h6v2h-6zM4 12h12v2h-12zM20 12h8v2h-8zM4 14h10v2h-10zM18 14h10v2h-10zM4 16h8v2h-8zM16 16h12v2h-12zM4 18h8v2h-8zM16 18h12v2h-12zM4 20h24v2h-24zM4 22h8v2h-8zM16 22h12v2h-12zM4 24h8v2h-8zM16 24h12v2h-12zM6 26h20v2h-20zM10 28h12v2h-12z"/><path fill="#000080" d="M12 6h8v2h-8zM10 8h4v2h-4zM18 8h4v2h-4zM10 10h4v2h-4zM18 10h4v2h-4zM16 12h4v2h-4zM14 14h4v2h-4zM12 16h4v2h-4zM12 18h4v2h-4zM12 22h4v2h-4zM12 24h4v2h-4z"/></symbol>
+<symbol id="i-find" viewBox="0 0 32 32"><path fill="#000000" d="M8 0h12v2h-12zM4 2h4v2h-4zM20 2h4v2h-4zM2 4h2v2h-2zM24 4h2v2h-2zM2 6h2v2h-2zM24 6h2v2h-2zM2 8h2v2h-2zM24 8h2v2h-2zM2 10h2v2h-2zM24 10h2v2h-2zM2 12h2v2h-2zM24 12h2v2h-2zM2 14h2v2h-2zM24 14h2v2h-2zM4 16h4v2h-4zM20 16h6v2h-6zM12 18h10v2h-10zM26 18h2v2h-2zM22 20h2v2h-2zM28 20h2v2h-2zM24 22h2v2h-2zM30 22h2v2h-2zM26 24h2v2h-2zM30 24h2v2h-2zM28 26h4v2h-4z"/><path fill="#7fd4ff" d="M8 2h12v2h-12zM4 4h4v2h-4zM20 4h4v2h-4zM4 6h2v2h-2zM22 6h2v2h-2zM4 8h2v2h-2zM22 8h2v2h-2zM4 10h2v2h-2zM22 10h2v2h-2zM4 12h2v2h-2zM22 12h2v2h-2zM4 14h4v2h-4zM20 14h4v2h-4zM8 16h12v2h-12z"/><path fill="#bfe9ff" d="M8 4h12v2h-12zM6 6h4v2h-4zM18 6h4v2h-4zM6 8h2v2h-2zM20 8h2v2h-2zM6 10h2v2h-2zM20 10h2v2h-2zM6 12h4v2h-4zM18 12h4v2h-4zM8 14h12v2h-12z"/><path fill="#ffffff" d="M10 6h8v2h-8zM8 8h12v2h-12zM8 10h12v2h-12zM10 12h8v2h-8z"/><path fill="#404040" d="M22 18h4v2h-4zM24 20h4v2h-4zM26 22h4v2h-4zM28 24h2v2h-2z"/></symbol>
+<symbol id="i-display" viewBox="0 0 32 32"><path fill="#000000" d="M2 0h28v2h-28zM2 2h2v2h-2zM28 2h2v2h-2zM2 4h2v2h-2zM28 4h2v2h-2zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM2 18h28v2h-28zM10 20h2v2h-2zM22 20h2v2h-2zM8 22h2v2h-2zM26 22h2v2h-2zM6 24h22v2h-22z"/><path fill="#ffffff" d="M4 2h24v2h-24zM4 4h2v2h-2zM26 4h2v2h-2zM4 6h2v2h-2zM10 6h4v2h-4zM18 6h4v2h-4zM26 6h2v2h-2zM4 8h2v2h-2zM10 8h12v2h-12zM26 8h2v2h-2zM4 10h2v2h-2zM12 10h4v2h-4zM20 10h2v2h-2zM26 10h2v2h-2zM4 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM26 14h2v2h-2zM4 16h24v2h-24z"/><path fill="#008080" d="M6 4h20v2h-20zM6 6h2v2h-2zM24 6h2v2h-2zM6 8h2v2h-2zM24 8h2v2h-2zM6 10h2v2h-2zM24 10h2v2h-2zM6 12h2v2h-2zM24 12h2v2h-2zM6 14h20v2h-20z"/><path fill="#00a8a8" d="M8 6h2v2h-2zM14 6h4v2h-4zM22 6h2v2h-2zM8 8h2v2h-2zM22 8h2v2h-2zM8 10h4v2h-4zM16 10h4v2h-4zM22 10h2v2h-2zM8 12h16v2h-16z"/><path fill="#c0c0c0" d="M12 20h10v2h-10zM10 22h16v2h-16z"/></symbol>
+<symbol id="i-drive" viewBox="0 0 32 32"><path fill="#000000" d="M2 4h28v2h-28zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM6 8h20v2h-20zM28 8h2v2h-2zM2 10h2v2h-2zM6 10h2v2h-2zM24 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM6 12h2v2h-2zM24 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM6 14h2v2h-2zM24 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM6 16h20v2h-20zM28 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM2 22h28v2h-28z"/><path fill="#c0c0c0" d="M4 6h24v2h-24zM4 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM26 10h2v2h-2zM4 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM26 14h2v2h-2zM4 16h2v2h-2zM26 16h2v2h-2zM4 18h14v2h-14zM20 18h8v2h-8zM4 20h24v2h-24z"/><path fill="#ffffff" d="M8 10h16v2h-16zM8 12h2v2h-2zM8 14h16v2h-16z"/><path fill="#000080" d="M10 12h14v2h-14z"/><path fill="#c00000" d="M18 18h2v2h-2z"/></symbol>
+<symbol id="i-paint" viewBox="0 0 32 32"><path fill="#000000" d="M6 2h16v2h-16zM4 4h2v2h-2zM22 4h4v2h-4zM2 6h2v2h-2zM26 6h2v2h-2zM2 8h2v2h-2zM26 8h2v2h-2zM2 10h2v2h-2zM26 10h2v2h-2zM2 12h2v2h-2zM26 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM26 18h4v2h-4zM4 20h2v2h-2zM22 20h2v2h-2zM26 20h2v2h-2zM30 20h2v2h-2zM6 22h16v2h-16zM26 22h2v2h-2zM30 22h2v2h-2zM26 24h2v2h-2zM30 24h2v2h-2zM28 26h4v2h-4z"/><path fill="#ffffff" d="M6 4h16v2h-16zM4 6h4v2h-4zM12 6h4v2h-4zM20 6h6v2h-6zM4 8h2v2h-2zM14 8h2v2h-2zM24 8h2v2h-2zM4 10h4v2h-4zM12 10h4v2h-4zM20 10h6v2h-6zM4 12h22v2h-22zM4 14h2v2h-2zM10 14h4v2h-4zM18 14h4v2h-4zM26 14h2v2h-2zM4 16h2v2h-2zM10 16h4v2h-4zM18 16h4v2h-4zM26 16h2v2h-2zM4 18h22v2h-22zM6 20h16v2h-16z"/><path fill="#ff4040" d="M8 6h4v2h-4zM6 8h8v2h-8zM8 10h4v2h-4z"/><path fill="#7fd4ff" d="M16 6h4v2h-4zM16 8h8v2h-8zM16 10h4v2h-4z"/><path fill="#f2c230" d="M6 14h4v2h-4zM6 16h4v2h-4z"/><path fill="#7ac74f" d="M14 14h4v2h-4zM14 16h4v2h-4z"/><path fill="#a04080" d="M22 14h4v2h-4zM22 16h4v2h-4z"/><path fill="#d8b48a" d="M28 20h2v2h-2zM28 22h2v2h-2zM28 24h2v2h-2z"/></symbol>
+<symbol id="i-minefield" viewBox="0 0 32 32"><path fill="#000000" d="M8 2h2v2h-2zM16 2h2v2h-2zM24 2h2v2h-2zM10 4h2v2h-2zM16 4h2v2h-2zM22 4h2v2h-2zM4 6h2v2h-2zM10 6h14v2h-14zM28 6h2v2h-2zM8 8h4v2h-4zM22 8h4v2h-4zM6 10h2v2h-2zM26 10h2v2h-2zM4 12h2v2h-2zM28 12h2v2h-2zM4 14h2v2h-2zM28 14h2v2h-2zM4 16h2v2h-2zM28 16h2v2h-2zM4 18h2v2h-2zM28 18h2v2h-2zM6 20h2v2h-2zM26 20h2v2h-2zM8 22h4v2h-4zM22 22h4v2h-4zM4 24h2v2h-2zM10 24h14v2h-14zM28 24h2v2h-2zM10 26h2v2h-2zM16 26h2v2h-2zM22 26h2v2h-2zM8 28h2v2h-2zM16 28h2v2h-2zM24 28h2v2h-2z"/><path fill="#404040" d="M12 8h10v2h-10zM8 10h18v2h-18zM6 12h4v2h-4zM14 12h14v2h-14zM6 14h2v2h-2zM12 14h16v2h-16zM6 16h22v2h-22zM6 18h22v2h-22zM8 20h18v2h-18zM12 22h10v2h-10z"/><path fill="#ffffff" d="M10 12h4v2h-4zM8 14h4v2h-4z"/></symbol>
+<symbol id="i-speaker" viewBox="0 0 32 32"><path fill="#000000" d="M12 2h4v2h-4zM10 4h2v2h-2zM16 4h2v2h-2zM8 6h2v2h-2zM16 6h2v2h-2zM24 6h2v2h-2zM6 8h2v2h-2zM18 8h2v2h-2zM22 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM18 10h2v2h-2zM24 10h2v2h-2zM4 12h2v2h-2zM18 12h2v2h-2zM22 12h2v2h-2zM4 14h2v2h-2zM18 14h2v2h-2zM24 14h2v2h-2zM4 16h2v2h-2zM18 16h2v2h-2zM22 16h2v2h-2zM6 18h2v2h-2zM18 18h2v2h-2zM22 18h2v2h-2zM26 18h2v2h-2zM8 20h2v2h-2zM16 20h2v2h-2zM24 20h2v2h-2zM10 22h2v2h-2zM16 22h2v2h-2zM12 24h4v2h-4z"/><path fill="#c0c0c0" d="M12 4h4v2h-4zM10 6h6v2h-6zM8 8h10v2h-10zM6 10h12v2h-12zM6 12h12v2h-12zM6 14h12v2h-12zM6 16h12v2h-12zM8 18h10v2h-10zM10 20h6v2h-6zM12 22h4v2h-4z"/></symbol>
+<symbol id="i-speaker-muted" viewBox="0 0 32 32"><path fill="#000000" d="M12 2h4v2h-4zM10 4h2v2h-2zM16 4h2v2h-2zM8 6h2v2h-2zM16 6h2v2h-2zM6 8h2v2h-2zM18 8h2v2h-2zM4 10h2v2h-2zM18 10h2v2h-2zM4 12h2v2h-2zM18 12h2v2h-2zM4 14h2v2h-2zM18 14h2v2h-2zM4 16h2v2h-2zM18 16h2v2h-2zM6 18h2v2h-2zM18 18h2v2h-2zM8 20h2v2h-2zM16 20h2v2h-2zM10 22h2v2h-2zM16 22h2v2h-2zM12 24h4v2h-4z"/><path fill="#c0c0c0" d="M12 4h4v2h-4zM10 6h6v2h-6zM8 8h10v2h-10zM6 10h12v2h-12zM6 12h12v2h-12zM6 14h12v2h-12zM6 16h12v2h-12zM8 18h10v2h-10zM10 20h6v2h-6zM12 22h4v2h-4z"/><path fill="#c00000" d="M24 8h2v2h-2zM28 8h2v2h-2zM26 10h2v2h-2zM28 12h2v2h-2zM26 14h2v2h-2zM24 16h2v2h-2zM28 16h2v2h-2z"/></symbol>
+<symbol id="i-error" viewBox="0 0 32 32"><path fill="#000000" d="M10 0h12v2h-12zM6 2h4v2h-4zM22 2h4v2h-4zM4 4h2v2h-2zM26 4h2v2h-2zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM4 22h2v2h-2zM26 22h2v2h-2zM6 24h4v2h-4zM22 24h4v2h-4zM10 26h12v2h-12z"/><path fill="#c00000" d="M10 2h2v2h-2zM6 4h2v2h-2zM24 4h2v2h-2zM4 6h2v2h-2zM26 6h2v2h-2zM4 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM26 10h2v2h-2zM4 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM26 14h2v2h-2zM4 16h2v2h-2zM26 16h2v2h-2zM4 18h2v2h-2zM26 18h2v2h-2zM4 20h2v2h-2zM26 20h2v2h-2zM6 22h2v2h-2zM24 22h2v2h-2zM10 24h2v2h-2z"/><path fill="#ff4040" d="M12 2h10v2h-10zM8 4h16v2h-16zM6 6h4v2h-4zM14 6h4v2h-4zM22 6h4v2h-4zM6 8h4v2h-4zM16 8h2v2h-2zM24 8h2v2h-2zM6 10h6v2h-6zM20 10h6v2h-6zM6 12h8v2h-8zM18 12h8v2h-8zM6 14h8v2h-8zM18 14h8v2h-8zM6 16h6v2h-6zM20 16h6v2h-6zM6 18h4v2h-4zM16 18h2v2h-2zM24 18h2v2h-2zM6 20h4v2h-4zM14 20h4v2h-4zM22 20h4v2h-4zM8 22h16v2h-16zM12 24h10v2h-10z"/><path fill="#ffffff" d="M10 6h4v2h-4zM18 6h4v2h-4zM10 8h6v2h-6zM18 8h6v2h-6zM12 10h8v2h-8zM14 12h4v2h-4zM14 14h4v2h-4zM12 16h8v2h-8zM10 18h6v2h-6zM18 18h6v2h-6zM10 20h4v2h-4zM18 20h4v2h-4z"/></symbol>
+<symbol id="i-exclaim" viewBox="0 0 32 32"><path fill="#000000" d="M14 0h4v2h-4zM12 2h2v2h-2zM18 2h2v2h-2zM12 4h2v2h-2zM18 4h2v2h-2zM10 6h2v2h-2zM20 6h2v2h-2zM10 8h2v2h-2zM20 8h2v2h-2zM8 10h2v2h-2zM22 10h2v2h-2zM8 12h2v2h-2zM22 12h2v2h-2zM6 14h2v2h-2zM14 14h4v2h-4zM24 14h2v2h-2zM6 16h2v2h-2zM14 16h4v2h-4zM24 16h2v2h-2zM4 18h2v2h-2zM14 18h4v2h-4zM26 18h2v2h-2zM4 20h2v2h-2zM26 20h2v2h-2zM2 22h2v2h-2zM14 22h4v2h-4zM28 22h2v2h-2zM2 24h2v2h-2zM14 24h4v2h-4zM28 24h2v2h-2zM2 26h2v2h-2zM28 26h2v2h-2zM2 28h28v2h-28z"/><path fill="#f2c230" d="M14 2h4v2h-4zM14 4h4v2h-4zM12 6h2v2h-2zM18 6h2v2h-2zM12 8h2v2h-2zM18 8h2v2h-2zM10 10h2v2h-2zM20 10h2v2h-2zM10 12h2v2h-2zM20 12h2v2h-2zM8 14h2v2h-2zM22 14h2v2h-2zM8 16h2v2h-2zM22 16h2v2h-2zM6 18h2v2h-2zM24 18h2v2h-2zM6 20h2v2h-2zM24 20h2v2h-2zM4 22h2v2h-2zM26 22h2v2h-2zM4 24h2v2h-2zM26 24h2v2h-2zM4 26h24v2h-24z"/><path fill="#ffffff" d="M14 6h4v2h-4zM14 8h4v2h-4zM12 10h8v2h-8zM12 12h8v2h-8zM10 14h4v2h-4zM18 14h4v2h-4zM10 16h4v2h-4zM18 16h4v2h-4zM8 18h6v2h-6zM18 18h6v2h-6zM8 20h16v2h-16zM6 22h8v2h-8zM18 22h8v2h-8zM6 24h8v2h-8zM18 24h8v2h-8z"/></symbol>
+<symbol id="i-question" viewBox="0 0 32 32"><path fill="#000000" d="M10 0h12v2h-12zM6 2h4v2h-4zM22 2h4v2h-4zM4 4h2v2h-2zM26 4h2v2h-2zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM4 22h2v2h-2zM26 22h2v2h-2zM6 24h4v2h-4zM22 24h4v2h-4zM10 26h12v2h-12z"/><path fill="#7fd4ff" d="M10 2h12v2h-12zM6 4h20v2h-20zM4 6h6v2h-6zM14 6h4v2h-4zM22 6h6v2h-6zM4 8h4v2h-4zM14 8h2v2h-2zM22 8h6v2h-6zM4 10h12v2h-12zM20 10h8v2h-8zM4 12h10v2h-10zM18 12h10v2h-10zM4 14h10v2h-10zM18 14h10v2h-10zM4 16h24v2h-24zM4 18h10v2h-10zM18 18h10v2h-10zM4 20h10v2h-10zM18 20h10v2h-10zM6 22h20v2h-20zM10 24h12v2h-12z"/><path fill="#ffffff" d="M10 6h4v2h-4zM18 6h4v2h-4zM8 8h6v2h-6zM16 8h6v2h-6zM16 10h4v2h-4zM14 12h4v2h-4zM14 14h4v2h-4zM14 18h4v2h-4zM14 20h4v2h-4z"/></symbol>
+<symbol id="i-info" viewBox="0 0 32 32"><path fill="#000000" d="M10 0h12v2h-12zM6 2h4v2h-4zM22 2h4v2h-4zM4 4h2v2h-2zM26 4h2v2h-2zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM28 20h2v2h-2zM4 22h2v2h-2zM26 22h2v2h-2zM6 24h4v2h-4zM22 24h4v2h-4zM10 26h12v2h-12z"/><path fill="#7fd4ff" d="M10 2h12v2h-12zM6 4h20v2h-20zM4 6h10v2h-10zM18 6h10v2h-10zM4 8h10v2h-10zM18 8h10v2h-10zM4 10h24v2h-24zM4 12h8v2h-8zM20 12h8v2h-8zM4 14h10v2h-10zM18 14h10v2h-10zM4 16h10v2h-10zM18 16h10v2h-10zM4 18h10v2h-10zM18 18h10v2h-10zM4 20h8v2h-8zM20 20h8v2h-8zM6 22h20v2h-20zM10 24h12v2h-12z"/><path fill="#ffffff" d="M14 6h4v2h-4zM14 8h4v2h-4zM12 12h8v2h-8zM14 14h4v2h-4zM14 16h4v2h-4zM14 18h4v2h-4zM12 20h8v2h-8z"/></symbol>
+<symbol id="i-start-flag" viewBox="0 0 32 32"><path fill="#000000" d="M4 2h8v2h-8zM2 4h2v2h-2zM12 4h8v2h-8zM2 6h2v2h-2zM20 6h4v2h-4zM2 8h2v2h-2zM24 8h2v2h-2zM2 10h2v2h-2zM24 10h2v2h-2zM2 12h2v2h-2zM24 12h2v2h-2zM2 14h2v2h-2zM24 14h2v2h-2zM2 16h2v2h-2zM24 16h2v2h-2zM2 18h2v2h-2zM22 18h2v2h-2zM2 20h2v2h-2zM12 20h8v2h-8zM4 22h8v2h-8z"/><path fill="#008080" d="M4 4h8v2h-8zM4 6h2v2h-2zM10 6h10v2h-10zM4 8h2v2h-2zM22 8h2v2h-2zM4 10h2v2h-2zM22 10h2v2h-2zM4 12h2v2h-2zM22 12h2v2h-2zM4 14h2v2h-2zM22 14h2v2h-2zM4 16h2v2h-2zM22 16h2v2h-2zM4 18h2v2h-2zM10 18h12v2h-12zM4 20h8v2h-8z"/><path fill="#00a8a8" d="M6 6h4v2h-4zM6 8h16v2h-16zM6 10h4v2h-4zM18 10h4v2h-4zM6 12h4v2h-4zM12 12h4v2h-4zM18 12h4v2h-4zM6 14h4v2h-4zM18 14h4v2h-4zM6 16h16v2h-16zM6 18h4v2h-4z"/><path fill="#ffffff" d="M10 10h8v2h-8zM10 12h2v2h-2zM16 12h2v2h-2zM10 14h8v2h-8z"/></symbol>
+<symbol id="i-shutdown" viewBox="0 0 32 32"><path fill="#000000" d="M14 0h4v2h-4zM12 2h2v2h-2zM18 2h2v2h-2zM12 4h2v2h-2zM18 4h2v2h-2zM8 6h6v2h-6zM18 6h6v2h-6zM4 8h4v2h-4zM24 8h4v2h-4zM2 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM28 16h2v2h-2zM4 18h2v2h-2zM26 18h2v2h-2zM6 20h4v2h-4zM22 20h4v2h-4zM10 22h12v2h-12z"/><path fill="#c00000" d="M14 2h4v2h-4zM14 4h4v2h-4zM14 6h4v2h-4z"/><path fill="#c0c0c0" d="M8 8h16v2h-16zM4 10h24v2h-24zM0 12h2v2h-2zM4 12h24v2h-24zM30 12h2v2h-2zM0 14h2v2h-2zM4 14h24v2h-24zM30 14h2v2h-2zM0 16h2v2h-2zM4 16h24v2h-24zM30 16h2v2h-2zM6 18h20v2h-20zM10 20h12v2h-12z"/></symbol>
+<symbol id="i-run" viewBox="0 0 32 32"><path fill="#000000" d="M2 0h28v2h-28zM2 2h2v2h-2zM28 2h2v2h-2zM2 4h2v2h-2zM28 4h2v2h-2zM2 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM6 8h20v2h-20zM28 8h2v2h-2zM2 10h2v2h-2zM6 10h2v2h-2zM24 10h2v2h-2zM28 10h2v2h-2zM2 12h2v2h-2zM6 12h2v2h-2zM10 12h12v2h-12zM24 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM6 14h2v2h-2zM24 14h2v2h-2zM28 14h2v2h-2zM2 16h2v2h-2zM6 16h20v2h-20zM28 16h2v2h-2zM2 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM12 20h8v2h-8zM28 20h2v2h-2zM2 22h2v2h-2zM12 22h2v2h-2zM18 22h2v2h-2zM28 22h2v2h-2zM2 24h2v2h-2zM12 24h8v2h-8zM28 24h2v2h-2zM2 26h28v2h-28z"/><path fill="#ffffff" d="M4 2h24v2h-24zM4 4h2v2h-2zM26 4h2v2h-2zM4 6h24v2h-24zM4 8h2v2h-2zM26 8h2v2h-2zM4 10h2v2h-2zM8 10h16v2h-16zM26 10h2v2h-2zM4 12h2v2h-2zM8 12h2v2h-2zM22 12h2v2h-2zM26 12h2v2h-2zM4 14h2v2h-2zM8 14h16v2h-16zM26 14h2v2h-2zM4 16h2v2h-2zM26 16h2v2h-2zM4 18h24v2h-24zM4 20h8v2h-8zM20 20h8v2h-8zM4 22h8v2h-8zM14 22h4v2h-4zM20 22h8v2h-8zM4 24h8v2h-8zM20 24h8v2h-8z"/><path fill="#000080" d="M6 4h20v2h-20z"/></symbol>
+<symbol id="i-programs" viewBox="0 0 32 32"><path fill="#000000" d="M2 2h12v2h-12zM16 2h12v2h-12zM2 4h2v2h-2zM12 4h2v2h-2zM16 4h2v2h-2zM26 4h2v2h-2zM2 6h2v2h-2zM12 6h2v2h-2zM16 6h2v2h-2zM26 6h2v2h-2zM2 8h2v2h-2zM12 8h2v2h-2zM16 8h2v2h-2zM26 8h2v2h-2zM2 10h2v2h-2zM12 10h2v2h-2zM16 10h2v2h-2zM26 10h2v2h-2zM2 12h12v2h-12zM16 12h12v2h-12zM2 16h12v2h-12zM16 16h12v2h-12zM2 18h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM12 20h2v2h-2zM16 20h2v2h-2zM26 20h2v2h-2zM2 22h2v2h-2zM12 22h2v2h-2zM16 22h2v2h-2zM26 22h2v2h-2zM2 24h2v2h-2zM14 24h2v2h-2zM18 24h2v2h-2zM28 24h2v2h-2zM2 26h12v2h-12zM16 26h12v2h-12z"/><path fill="#008080" d="M4 4h8v2h-8zM4 6h2v2h-2zM10 6h2v2h-2zM4 8h2v2h-2zM10 8h2v2h-2zM4 10h8v2h-8z"/><path fill="#f2c230" d="M18 4h8v2h-8zM18 6h2v2h-2zM24 6h2v2h-2zM18 8h2v2h-2zM24 8h2v2h-2zM18 10h8v2h-8zM6 20h4v2h-4zM6 22h4v2h-4z"/><path fill="#00a8a8" d="M6 6h4v2h-4zM6 8h4v2h-4z"/><path fill="#ffffff" d="M20 6h4v2h-4zM20 8h4v2h-4zM20 20h4v2h-4zM20 22h4v2h-4z"/><path fill="#c96f4a" d="M4 18h10v2h-10zM4 20h2v2h-2zM10 20h2v2h-2zM4 22h2v2h-2zM10 22h2v2h-2zM4 24h10v2h-10z"/><path fill="#7fd4ff" d="M20 18h8v2h-8zM18 20h2v2h-2zM24 20h2v2h-2zM18 22h2v2h-2zM24 22h2v2h-2zM20 24h8v2h-8z"/></symbol>
+<symbol id="i-control" viewBox="0 0 32 32"><path fill="#000000" d="M2 0h28v2h-28zM2 2h2v2h-2zM28 2h2v2h-2zM2 4h2v2h-2zM6 4h8v2h-8zM18 4h8v2h-8zM28 4h2v2h-2zM2 6h2v2h-2zM6 6h2v2h-2zM12 6h2v2h-2zM18 6h2v2h-2zM24 6h2v2h-2zM28 6h2v2h-2zM2 8h2v2h-2zM6 8h2v2h-2zM12 8h2v2h-2zM18 8h2v2h-2zM24 8h2v2h-2zM28 8h2v2h-2zM2 10h2v2h-2zM6 10h8v2h-8zM18 10h8v2h-8zM28 10h2v2h-2zM2 12h2v2h-2zM28 12h2v2h-2zM2 14h2v2h-2zM6 14h8v2h-8zM18 14h8v2h-8zM28 14h2v2h-2zM2 16h2v2h-2zM6 16h2v2h-2zM12 16h2v2h-2zM18 16h2v2h-2zM24 16h2v2h-2zM28 16h2v2h-2zM2 18h2v2h-2zM6 18h2v2h-2zM12 18h2v2h-2zM18 18h2v2h-2zM24 18h2v2h-2zM28 18h2v2h-2zM2 20h2v2h-2zM6 20h8v2h-8zM18 20h8v2h-8zM28 20h2v2h-2zM2 22h2v2h-2zM28 22h2v2h-2zM2 24h28v2h-28z"/><path fill="#c0c0c0" d="M4 2h24v2h-24zM4 4h2v2h-2zM14 4h4v2h-4zM26 4h2v2h-2zM4 6h2v2h-2zM14 6h4v2h-4zM26 6h2v2h-2zM4 8h2v2h-2zM14 8h4v2h-4zM26 8h2v2h-2zM4 10h2v2h-2zM14 10h4v2h-4zM26 10h2v2h-2zM4 12h24v2h-24zM4 14h2v2h-2zM14 14h4v2h-4zM26 14h2v2h-2zM4 16h2v2h-2zM14 16h4v2h-4zM26 16h2v2h-2zM4 18h2v2h-2zM14 18h4v2h-4zM26 18h2v2h-2zM4 20h2v2h-2zM14 20h4v2h-4zM26 20h2v2h-2zM4 22h24v2h-24z"/><path fill="#008080" d="M8 6h4v2h-4zM8 8h2v2h-2z"/><path fill="#f2c230" d="M20 6h4v2h-4zM20 8h2v2h-2zM22 18h2v2h-2z"/><path fill="#00a8a8" d="M10 8h2v2h-2z"/><path fill="#ffffff" d="M22 8h2v2h-2zM10 18h2v2h-2z"/><path fill="#7fd4ff" d="M8 16h4v2h-4zM8 18h2v2h-2z"/><path fill="#c96f4a" d="M20 16h4v2h-4zM20 18h2v2h-2z"/></symbol>
+<symbol id="i-app" viewBox="0 0 32 32"><path fill="#000000" d="M8 0h16v2h-16zM8 2h2v2h-2zM22 2h4v2h-4zM8 4h2v2h-2zM22 4h2v2h-2zM26 4h2v2h-2zM8 6h2v2h-2zM22 6h6v2h-6zM8 8h2v2h-2zM26 8h2v2h-2zM8 10h2v2h-2zM12 10h12v2h-12zM26 10h2v2h-2zM8 12h2v2h-2zM12 12h2v2h-2zM22 12h2v2h-2zM26 12h2v2h-2zM8 14h2v2h-2zM12 14h2v2h-2zM22 14h2v2h-2zM26 14h2v2h-2zM8 16h2v2h-2zM12 16h2v2h-2zM22 16h2v2h-2zM26 16h2v2h-2zM8 18h2v2h-2zM12 18h12v2h-12zM26 18h2v2h-2zM8 20h2v2h-2zM26 20h2v2h-2zM8 22h2v2h-2zM26 22h2v2h-2zM8 24h20v2h-20z"/><path fill="#ffffff" d="M10 2h12v2h-12zM10 4h12v2h-12zM24 4h2v2h-2zM10 6h12v2h-12zM10 8h16v2h-16zM10 10h2v2h-2zM24 10h2v2h-2zM10 12h2v2h-2zM24 12h2v2h-2zM10 14h2v2h-2zM16 14h4v2h-4zM24 14h2v2h-2zM10 16h2v2h-2zM24 16h2v2h-2zM10 18h2v2h-2zM24 18h2v2h-2zM10 20h16v2h-16zM10 22h16v2h-16z"/><path fill="#008080" d="M14 12h8v2h-8zM14 14h2v2h-2zM20 14h2v2h-2zM14 16h8v2h-8z"/></symbol>
+<symbol id="i-shortcut" viewBox="0 0 16 16"><rect x="0.5" y="0.5" width="15" height="15" fill="#ffffff" stroke="#000000"/><path d="M4 12V7a3 3 0 0 1 3-3h4M8.5 1.5 11.5 4 8.5 6.5" fill="none" stroke="#000000" stroke-width="1.8"/></symbol>
+</defs></svg>
 
 <main id="desktop" aria-label="JunoOS desktop">
-  <nav id="desktop-icons" aria-label="Desktop icons">
-    <button class="dicon" type="button" data-open="readme" aria-label="Open Read Me, about Juno Hart">
-      <svg aria-hidden="true"><use href="#i-doc"/></svg><span>Read Me</span>
-    </button>
-    <button class="dicon" type="button" data-open="projects" aria-label="Open Projects folder">
-      <svg aria-hidden="true"><use href="#i-folder"/></svg><span>Projects</span>
-    </button>
-    <button class="dicon" type="button" data-open="terminal" aria-label="Open Terminal">
-      <svg aria-hidden="true"><use href="#i-term"/></svg><span>Terminal</span>
-    </button>
-    <button class="dicon" type="button" data-open="music" aria-label="Open Pocket Tunes music player">
-      <svg aria-hidden="true"><use href="#i-music"/></svg><span>Pocket Tunes</span>
-    </button>
-    <button class="dicon" type="button" data-open="contact" aria-label="Open Contact">
-      <svg aria-hidden="true"><use href="#i-mail"/></svg><span>Contact</span>
-    </button>
-    <button class="dicon" type="button" data-open="help" aria-label="Open Help and keyboard shortcuts">
-      <svg aria-hidden="true"><use href="#i-help"/></svg><span>Help</span>
-    </button>
-    <button class="dicon trash-icon" type="button" data-open="trash" aria-label="Open Trash">
-      <svg aria-hidden="true"><use href="#i-trash"/></svg><span>Trash</span>
-    </button>
-  </nav>
-  <p class="desktop-hint" aria-hidden="true">Double-click an icon to open it. Drag windows by their title bars.</p>
-
-  <!-- ============ WINDOWS ============ -->
-  <section id="windows" aria-label="Open windows">
-
-  <article class="window" id="win-readme" data-app="readme" data-title="Read Me" data-icon="#i-doc"
-           style="--x:150px;--y:36px;--w:520px;--h:560px" role="dialog" aria-label="Read Me window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-doc"/></svg>
-      <h2 class="ttitle">Read Me: about Juno Hart</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Read Me"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Read Me"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Read Me"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body doc">
-      <h1>Juno Hart</h1>
-      <p class="role">Creative developer and interface designer, Hobart.</p>
-      <p>I build small, sharp software for the web: tools people open every day, and playful things people open just to see what happens. This desktop is my portfolio. Everything on it works, including the trash.</p>
-      <p>For the last eight years I have shipped interfaces for community radio, a ceramics studio, a postal game played by 4,000 strangers, and a tide chart that people frame on their walls. My rule is simple: if a control is on screen, it does something.</p>
-      <dl class="spec">
-        <div><dt>Currently</dt><dd>Freelance, booking projects for early 2027</dd></div>
-        <div><dt>Best at</dt><dd>Interactive prototypes, design systems, WebAudio, canvas</dd></div>
-        <div><dt>Tools</dt><dd>TypeScript, vanilla JS, CSS, a soldering iron</dd></div>
-        <div><dt>This site</dt><dd>One HTML file, no framework, four skins</dd></div>
-      </dl>
-      <div class="btn-row">
-        <button type="button" class="btn primary" data-open="projects">Browse projects</button>
-        <button type="button" class="btn" data-open="terminal">Open terminal</button>
-        <button type="button" class="btn" data-open="contact">Contact Juno</button>
-      </div>
-      <p class="fine">Tip: type <kbd>help</kbd> in the terminal, or press <kbd>Alt</kbd>+<kbd>`</kbd> to cycle windows. Change the whole desktop skin from the bar below.</p>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-projects" data-app="projects" data-title="Projects" data-icon="#i-folder"
-           style="--x:700px;--y:70px;--w:440px;--h:430px" role="dialog" aria-label="Projects folder window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-folder"/></svg>
-      <h2 class="ttitle">Projects</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Projects"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Projects"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Projects"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body">
-      <p class="folder-path" aria-hidden="true">JunoOS / home / juno / projects</p>
-      <ul class="file-list">
-        <li><button type="button" class="file" data-open="tidepool"><svg aria-hidden="true"><use href="#i-wave"/></svg><span class="fname">Tidepool.app</span><span class="fmeta">2025 · generative tide chart</span></button></li>
-        <li><button type="button" class="file" data-open="fieldnotes"><svg aria-hidden="true"><use href="#i-radio"/></svg><span class="fname">Fieldnotes Radio.app</span><span class="fmeta">2024 · community audio archive</span></button></li>
-        <li><button type="button" class="file" data-open="paperplane"><svg aria-hidden="true"><use href="#i-plane"/></svg><span class="fname">Paperplane Post.app</span><span class="fmeta">2023 · postal game for strangers</span></button></li>
-        <li><button type="button" class="file" data-open="kiln"><svg aria-hidden="true"><use href="#i-kiln"/></svg><span class="fname">Kiln.app</span><span class="fmeta">2022 · glaze simulator and bookings</span></button></li>
-      </ul>
-      <p class="fine">4 items. Each opens as its own app window. All four projects are fictional, built for this portfolio.</p>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-tidepool" data-app="tidepool" data-title="Tidepool" data-icon="#i-wave"
-           style="--x:230px;--y:90px;--w:560px;--h:540px" role="dialog" aria-label="Tidepool project window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-wave"/></svg>
-      <h2 class="ttitle">Tidepool.app</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Tidepool"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Tidepool"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Tidepool"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body doc">
-      <svg class="project-art art-tide" viewBox="0 0 560 200" role="img" aria-label="Layered sine waves in deep blue and pale cyan, like a tide chart">
-        <rect width="560" height="200" fill="#06222e"/>
-        <path d="M0 130 C90 70 180 190 280 120 C380 50 470 170 560 110 L560 200 L0 200 Z" fill="#1466c3" opacity=".55"/>
-        <path d="M0 150 C90 95 180 205 280 140 C380 75 470 190 560 135 L560 200 L0 200 Z" fill="#1d9bc4" opacity=".6"/>
-        <path d="M0 105 C90 45 180 160 280 95 C380 30 470 145 560 85" fill="none" stroke="#bfe9ff" stroke-width="3"/>
-        <circle cx="468" cy="46" r="17" fill="#f2e97c"/>
-      </svg>
-      <h3>Tidepool</h3>
-      <p class="role">A tide chart that draws itself as a print.</p>
-      <dl class="spec">
-        <div><dt>Year</dt><dd>2025</dd></div>
-        <div><dt>Role</dt><dd>Design and build, solo</dd></div>
-        <div><dt>Stack</dt><dd>Canvas 2D, harmonic tide model, SVG export</dd></div>
-      </dl>
-      <p>Pick a beach and a date. Tidepool solves the harmonic constituents for that spot, then draws the day as layered waves you can print at A3. Fishers use it to plan launches; surf clubs hang the summer solstice edition in the clubhouse.</p>
-      <ul class="ticks">
-        <li>Offline after first load, so it works at the boat ramp with no signal.</li>
-        <li>Print stylesheet produces a clean poster from the same canvas data.</li>
-        <li>Every control is keyboard reachable; the chart has a text summary for screen readers.</li>
-      </ul>
-      <details>
-        <summary>Build notes</summary>
-        <p>The hard part was not the maths, it was restraint. Early versions drew wind, swell and moon phase too. Cutting to one wave per tide made the poster readable from across a room, and the numbers moved into a caption where they belong.</p>
-      </details>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-fieldnotes" data-app="fieldnotes" data-title="Fieldnotes Radio" data-icon="#i-radio"
-           style="--x:320px;--y:60px;--w:560px;--h:540px" role="dialog" aria-label="Fieldnotes Radio project window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-radio"/></svg>
-      <h2 class="ttitle">Fieldnotes Radio.app</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Fieldnotes Radio"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Fieldnotes Radio"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Fieldnotes Radio"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body doc">
-      <svg class="project-art" viewBox="0 0 560 200" role="img" aria-label="Audio waveform bars in orange and ink on cream">
-        <rect width="560" height="200" fill="#f6ead8"/>
-        <g fill="#c2501e">
-          <rect x="30" y="80" width="10" height="40"/><rect x="52" y="60" width="10" height="80"/><rect x="74" y="42" width="10" height="116"/><rect x="96" y="70" width="10" height="60"/><rect x="118" y="30" width="10" height="140"/><rect x="140" y="66" width="10" height="68"/><rect x="162" y="86" width="10" height="28"/><rect x="184" y="52" width="10" height="96"/><rect x="206" y="74" width="10" height="52"/><rect x="228" y="38" width="10" height="124"/><rect x="250" y="64" width="10" height="72"/><rect x="272" y="88" width="10" height="24"/><rect x="294" y="58" width="10" height="84"/><rect x="316" y="34" width="10" height="132"/><rect x="338" y="70" width="10" height="60"/><rect x="360" y="48" width="10" height="104"/><rect x="382" y="80" width="10" height="40"/><rect x="404" y="62" width="10" height="76"/><rect x="426" y="44" width="10" height="112"/><rect x="448" y="72" width="10" height="56"/><rect x="470" y="56" width="10" height="88"/><rect x="492" y="84" width="10" height="32"/>
-        </g>
-        <rect x="0" y="98" width="560" height="3" fill="#262019"/>
-      </svg>
-      <h3>Fieldnotes Radio</h3>
-      <p class="role">Thirty years of community radio, searchable by ear.</p>
-      <dl class="spec">
-        <div><dt>Year</dt><dd>2024</dd></div>
-        <div><dt>Role</dt><dd>Lead front-end, with two archivists</dd></div>
-        <div><dt>Stack</dt><dd>WebAudio, waveform index, static hosting</dd></div>
-      </dl>
-      <p>A volunteer station had 11,000 hours of tape in a shipping container. Fieldnotes Radio is the public archive: scrub a waveform, read the transcript beside it, and clip a moment to share. Volunteers tag recordings from their phones on the bus.</p>
-      <ul class="ticks">
-        <li>Waveforms are pre-rendered to tiny JSON, so scrubbing feels instant on old hardware.</li>
-        <li>Transcripts highlight in time with playback and are fully searchable.</li>
-        <li>Tagging queue designed for one thumb and intermittent reception.</li>
-      </ul>
-      <details>
-        <summary>Build notes</summary>
-        <p>The archivists rejected my first design in one meeting: too much chrome, not enough tape. The shipped version is mostly waveform and words, which is what they asked for on day one.</p>
-      </details>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-paperplane" data-app="paperplane" data-title="Paperplane Post" data-icon="#i-plane"
-           style="--x:410px;--y:110px;--w:560px;--h:540px" role="dialog" aria-label="Paperplane Post project window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-plane"/></svg>
-      <h2 class="ttitle">Paperplane Post.app</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Paperplane Post"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Paperplane Post"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Paperplane Post"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body doc">
-      <svg class="project-art" viewBox="0 0 560 200" role="img" aria-label="A dotted flight path looping across a pale sky with a paper plane">
-        <rect width="560" height="200" fill="#dcecf5"/>
-        <path d="M30 160 C140 40 230 190 330 90 C410 10 480 90 520 55" fill="none" stroke="#33505e" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/>
-        <path d="M545 32 L492 62 l22 4 5 20 11-14 15 8z" fill="#ffffff" stroke="#16202b" stroke-width="2.5" stroke-linejoin="round"/>
-        <circle cx="30" cy="160" r="6" fill="#c2501e"/>
-      </svg>
-      <h3>Paperplane Post</h3>
-      <p class="role">Write a letter. It lands with a stranger, slowly.</p>
-      <dl class="spec">
-        <div><dt>Year</dt><dd>2023</dd></div>
-        <div><dt>Role</dt><dd>Design, build, and reluctant postmaster</dd></div>
-        <div><dt>Stack</dt><dd>Vanilla JS, a small queue, real postage stamps</dd></div>
-      </dl>
-      <p>You write a letter in the browser. Paperplane Post pairs it with a stranger in another time zone and delivers it at walking pace, with a map of the imaginary flight. Replies take the same slow route back. About 4,000 people played in the first year.</p>
-      <ul class="ticks">
-        <li>Deliberate delay is the feature: no read receipts, no typing dots.</li>
-        <li>Moderation queue with plain-language rules, reviewed by humans.</li>
-        <li>Print mode turns a finished exchange into a folded keepsake.</li>
-      </ul>
-      <details>
-        <summary>Build notes</summary>
-        <p>The queue logic fits in one file. The letter-writing editor took longer: it had to feel like paper, so it has no toolbar, no formatting, and a soft limit of one page.</p>
-      </details>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-kiln" data-app="kiln" data-title="Kiln" data-icon="#i-kiln"
-           style="--x:500px;--y:80px;--w:560px;--h:540px" role="dialog" aria-label="Kiln project window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-kiln"/></svg>
-      <h2 class="ttitle">Kiln.app</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Kiln"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Kiln"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Kiln"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body doc">
-      <svg class="project-art" viewBox="0 0 560 200" role="img" aria-label="Three glazed ceramic vessels in rust, cream and deep green">
-        <rect width="560" height="200" fill="#efe3d3"/>
-        <path d="M120 170c-26-14-30-52-8-74 8-8 8-16 6-26h44c-2 10-2 18 6 26 22 22 18 60-8 74z" fill="#c96f4a"/>
-        <path d="M255 170c-20-20-22-58-4-82 6-9 6-14 5-22h38c-1 8-1 13 5 22 18 24 16 62-4 82z" fill="#f6ead8" stroke="#262019" stroke-width="2"/>
-        <path d="M390 170c-28-12-34-48-14-72 8-9 9-18 7-28h46c-2 10-1 19 7 28 20 24 14 60-14 72z" fill="#1a4430"/>
-        <rect x="60" y="170" width="440" height="4" fill="#262019"/>
-      </svg>
-      <h3>Kiln</h3>
-      <p class="role">Glaze tests you can run before the firing.</p>
-      <dl class="spec">
-        <div><dt>Year</dt><dd>2022</dd></div>
-        <div><dt>Role</dt><dd>Design and build for a ceramics studio</dd></div>
-        <div><dt>Stack</dt><dd>Canvas colour mixing, booking calendar</dd></div>
-      </dl>
-      <p>A ceramics studio was losing glaze recipes to a whiteboard. Kiln lets members layer virtual glazes on a vessel, predict the fired colour from the studio's own test tiles, and book kiln shelves in the same place.</p>
-      <ul class="ticks">
-        <li>Colour prediction trained on 900 photographed test tiles from the studio.</li>
-        <li>Shelf bookings show firing schedules, not just empty slots.</li>
-        <li>Works on the studio's ancient tablet by the sink, wet hands and all.</li>
-      </ul>
-      <details>
-        <summary>Build notes</summary>
-        <p>Ceramicists describe colour in words like "ash" and "tenmoku", so the palette is named in their language first and hex second. That one decision got the whole studio using it.</p>
-      </details>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-terminal" data-app="terminal" data-title="Terminal" data-icon="#i-term"
-           style="--x:260px;--y:150px;--w:600px;--h:420px" role="dialog" aria-label="Terminal window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-term"/></svg>
-      <h2 class="ttitle">Terminal</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Terminal"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Terminal"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Terminal"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body terminal-body">
-      <div id="term-out" aria-live="polite" aria-label="Terminal output"></div>
-      <form id="term-form" autocomplete="off">
-        <label class="sr-only" for="term-input">Terminal command. Type help and press Enter.</label>
-        <span class="prompt" aria-hidden="true">juno@junoos:~$</span>
-        <input id="term-input" type="text" spellcheck="false" autocapitalize="off" placeholder="type help">
-      </form>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-music" data-app="music" data-title="Pocket Tunes" data-icon="#i-music"
-           style="--x:760px;--y:240px;--w:400px;--h:470px" role="dialog" aria-label="Pocket Tunes music player window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-music"/></svg>
-      <h2 class="ttitle">Pocket Tunes</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Pocket Tunes"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Pocket Tunes"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Pocket Tunes"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body player">
-      <div class="lcd" aria-live="polite">
-        <p id="now-playing">Pocket Tunes ready</p>
-        <p id="now-meta">Three chiptune loops, synthesised live. No audio files.</p>
-      </div>
-      <div class="steps" id="steps" aria-hidden="true"></div>
-      <div class="transport">
-        <button type="button" class="btn primary" id="play-btn" aria-pressed="false">Play</button>
-        <button type="button" class="btn" id="stop-btn">Stop</button>
-        <label class="vol">Volume
-          <input type="range" id="vol" min="0" max="100" value="55" aria-label="Music volume">
-        </label>
-      </div>
-      <ul class="track-list" role="listbox" aria-label="Tracks">
-        <li><button type="button" class="track is-current" data-track="0" role="option" aria-selected="true"><span>1. Harbour Lights</span><span class="fmeta">square wave, 132 bpm</span></button></li>
-        <li><button type="button" class="track" data-track="1" role="option" aria-selected="false"><span>2. Night Bus</span><span class="fmeta">triangle bass, 104 bpm</span></button></li>
-        <li><button type="button" class="track" data-track="2" role="option" aria-selected="false"><span>3. Kiln Room</span><span class="fmeta">slow arpeggio, 88 bpm</span></button></li>
-      </ul>
-      <p class="fine">Composed as note tables in JavaScript and played with WebAudio oscillators. The step grid lights up as each note fires.</p>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-contact" data-app="contact" data-title="Contact" data-icon="#i-mail"
-           style="--x:620px;--y:120px;--w:460px;--h:540px" role="dialog" aria-label="Contact window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-mail"/></svg>
-      <h2 class="ttitle">Contact Juno</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Contact"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Contact"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Contact"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body doc">
-      <p>Booking projects for early 2027. Tell me what you are making, when it needs to exist, and what will make it a success. I reply within two working days.</p>
-      <p class="fine">Prefer email? <a href="mailto:hello@junohart.example">hello@junohart.example</a> (fictional address, this is a demo portfolio).</p>
-      <form id="contact-form" novalidate>
-        <label>Your name
-          <input name="name" type="text" autocomplete="name" required>
-        </label>
-        <label>Your email
-          <input name="email" type="email" autocomplete="email" required>
-        </label>
-        <label>What are you making?
-          <textarea name="message" rows="5" required></textarea>
-        </label>
-        <p class="form-error" id="contact-error" role="alert" hidden></p>
-        <p class="form-ok" id="contact-ok" role="status" hidden></p>
-        <button type="submit" class="btn primary">Send message</button>
-      </form>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-trash" data-app="trash" data-title="Trash" data-icon="#i-trash"
-           style="--x:840px;--y:180px;--w:420px;--h:400px" role="dialog" aria-label="Trash window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-trash"/></svg>
-      <h2 class="ttitle">Trash</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Trash"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Trash"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Trash"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body">
-      <ul class="file-list" id="trash-list">
-        <li class="trash-item"><span class="fname">final_FINAL_v9_actually.psd</span><span class="fmeta">48 MB, from a past life</span></li>
-        <li class="trash-item"><span class="fname">untitled-47.html</span><span class="fmeta">the carousel era</span></li>
-        <li class="trash-item"><span class="fname">regrets.txt</span><span class="fmeta">mostly about a dropdown menu</span></li>
-        <li class="trash-item"><span class="fname">autoplay-video.mp4</span><span class="fmeta">muted, then deleted</span></li>
-      </ul>
-      <p class="fine" id="trash-status">4 items. Some of these were load-bearing once.</p>
-      <div class="btn-row">
-        <button type="button" class="btn" id="empty-trash">Empty trash</button>
-        <button type="button" class="btn" id="restore-trash" hidden>Undo, bring it back</button>
-      </div>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  <article class="window" id="win-help" data-app="help" data-title="Help" data-icon="#i-help"
-           style="--x:480px;--y:200px;--w:500px;--h:520px" role="dialog" aria-label="Help window">
-    <header class="titlebar">
-      <svg class="ticon" aria-hidden="true"><use href="#i-help"/></svg>
-      <h2 class="ttitle">Help and shortcuts</h2>
-      <span class="tcontrols">
-        <button type="button" class="tbtn" data-act="min" aria-label="Minimise Help"><span aria-hidden="true">_</span></button>
-        <button type="button" class="tbtn" data-act="max" aria-label="Maximise or restore Help"><span aria-hidden="true">▢</span></button>
-        <button type="button" class="tbtn" data-act="close" aria-label="Close Help"><span aria-hidden="true">×</span></button>
-      </span>
-    </header>
-    <div class="win-body doc">
-      <h3>Getting around</h3>
-      <p>Double-click a desktop icon to open it (single tap on touch screens). Drag windows by their title bars, resize from the bottom-right corner, and use the bar at the edge of the screen to switch between open windows. The whole desktop re-skins: try Win95, Mac classic, Cyberpunk and Glass from the theme switcher.</p>
-      <h3>Keyboard shortcuts</h3>
-      <table class="keys">
-        <tbody>
-          <tr><th scope="row"><kbd>Alt</kbd>+<kbd>`</kbd></th><td>Cycle to the next window</td></tr>
-          <tr><th scope="row"><kbd>Alt</kbd>+<kbd>T</kbd></th><td>Open Terminal</td></tr>
-          <tr><th scope="row"><kbd>Alt</kbd>+<kbd>P</kbd></th><td>Open Projects</td></tr>
-          <tr><th scope="row"><kbd>Alt</kbd>+<kbd>M</kbd></th><td>Open Pocket Tunes</td></tr>
-          <tr><th scope="row"><kbd>Esc</kbd></th><td>Close menu, or minimise the active window</td></tr>
-          <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Terminal command history</td></tr>
-          <tr><th scope="row"><kbd>Tab</kbd></th><td>Move through icons, windows and controls</td></tr>
-        </tbody>
-      </table>
-      <h3>Sound</h3>
-      <p>UI clicks and beeps are off by default. Turn them on with the sound toggle in the bar. Pocket Tunes only plays when you press Play.</p>
-      <h3>About JunoOS</h3>
-      <p>JunoOS is a fictional operating system drawn entirely with CSS and SVG. No real OS logos or assets. Juno Hart is fictional too, but the window manager is very real.</p>
-    </div>
-    <span class="resize" aria-hidden="true"></span>
-  </article>
-
-  </section>
-
-  <!-- Start / Apple-style menu -->
-  <div id="start-menu" hidden role="menu" aria-label="JunoOS menu">
-    <p class="menu-brand" aria-hidden="true">JunoOS</p>
-    <button type="button" role="menuitem" data-open="readme">Read Me</button>
-    <button type="button" role="menuitem" data-open="projects">Projects</button>
-    <button type="button" role="menuitem" data-open="terminal">Terminal</button>
-    <button type="button" role="menuitem" data-open="music">Pocket Tunes</button>
-    <button type="button" role="menuitem" data-open="contact">Contact</button>
-    <button type="button" role="menuitem" data-open="help">Help and shortcuts</button>
-    <hr>
-    <p class="menu-label" id="menu-theme-label">Desktop skin</p>
-    <div class="menu-themes" role="group" aria-labelledby="menu-theme-label">
-      <button type="button" data-theme-set="win95">Win95</button>
-      <button type="button" data-theme-set="mac">Mac classic</button>
-      <button type="button" data-theme-set="cyber">Cyberpunk</button>
-      <button type="button" data-theme-set="glass">Glass</button>
-    </div>
-    <hr>
-    <button type="button" role="menuitem" id="menu-sound">Sound: off</button>
-    <button type="button" role="menuitem" id="menu-shutdown">Shut down…</button>
-  </div>
+  <div id="icon-layer" aria-label="Desktop icons"></div>
+  <div id="marquee" hidden aria-hidden="true"></div>
+  <div id="window-layer"></div>
 </main>
 
-<!-- Taskbar / menu bar / dock: one element, repositioned per skin -->
-<footer id="bar">
-  <button type="button" id="start-btn" aria-haspopup="menu" aria-expanded="false">
-    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 8h18" stroke="currentColor" stroke-width="2"/><path d="M9 21h6" stroke="currentColor" stroke-width="2"/></svg>
-    <span class="start-label">Start</span>
+<div id="start-menu" hidden role="menu" aria-label="Start menu"></div>
+<div id="ctx-layer"></div>
+<div id="dialog-layer"></div>
+<canvas id="screensaver" hidden aria-hidden="true"></canvas>
+
+<div id="shutdown" hidden role="dialog" aria-label="JunoOS has shut down">
+  <p class="shutdown-safe">It is now safe to<br>close this tab.</p>
+  <p class="shutdown-sub">JunoOS has shut down. Thanks for visiting Juno's desk.</p>
+  <button type="button" id="power-on" class="jos-btn">Power on</button>
+</div>
+
+<div id="bsod" hidden role="alertdialog" aria-label="System error">
+  <div class="bsod-inner">
+    <p class="bsod-title">JunoOS</p>
+    <p>A problem has been detected and JunoOS has been paused to prevent
+    damage to Juno's half-finished work.</p>
+    <p>*** STOP: 0x00000095 (0x4A554E4F, 0x48415254, 0x00000000, 0x00000000)</p>
+    <p>If this is the first time you have seen this screen, Juno is sorry.
+    She pressed those keys too. It does this.</p>
+    <p class="bsod-press">Press any key to return to the desktop.</p>
+  </div>
+</div>
+
+<footer id="taskbar" aria-label="Taskbar">
+  <button type="button" id="start-btn" class="jos-btn" aria-haspopup="menu" aria-expanded="false">
+    <svg class="px-icon" aria-hidden="true"><use href="#i-start-flag"/></svg><span>Start</span>
   </button>
   <div id="task-buttons" role="group" aria-label="Open windows"></div>
-  <div class="bar-right">
-    <div class="theme-switch" role="group" aria-label="Desktop skin">
-      <button type="button" data-theme-set="win95" aria-pressed="true">Win95</button>
-      <button type="button" data-theme-set="mac" aria-pressed="false">Mac</button>
-      <button type="button" data-theme-set="cyber" aria-pressed="false">Cyber</button>
-      <button type="button" data-theme-set="glass" aria-pressed="false">Glass</button>
-    </div>
-    <button type="button" id="sound-btn" aria-pressed="false" aria-label="Toggle UI sound effects">
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9H4z" fill="currentColor"/><path class="sound-waves" d="M17 9c1.5 1.8 1.5 4.2 0 6M19.5 6.5c3 3.4 3 7.6 0 11" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-      <span id="sound-label">Sound off</span>
+  <div id="tray">
+    <button type="button" id="tray-speaker" aria-label="Volume">
+      <svg class="px-icon" aria-hidden="true"><use href="#i-speaker"/></svg>
     </button>
-    <p id="clock" aria-label="Current time">--:--</p>
+    <span id="clock" aria-label="Current time">--:--</span>
   </div>
 </footer>
 
 <p class="sr-only" id="announcer" aria-live="polite"></p>
-<noscript><p class="noscript-note">JavaScript is off, so JunoOS cannot boot. All of Juno's portfolio content is still readable below as plain documents.</p></noscript>
 
-<script src="./js/wm-core.js"></script>
-<script src="./js/terminal-core.js"></script>
-<script src="./js/app.js"></script>
+<noscript>
+  <div class="noscript-doc">
+    <h1>Juno Hart</h1>
+    <p>Creative developer and interface designer, Hobart. JunoOS needs
+    JavaScript to boot, but the short version: eight years of small, sharp
+    web software. If a control is on screen, it does something.</p>
+    <h2>Selected work</h2>
+    <ul>
+      <li><strong>Tidepool</strong> (2025) — a tide chart that draws itself as a print.</li>
+      <li><strong>Fieldnotes Radio</strong> (2024) — thirty years of community radio, searchable by ear.</li>
+      <li><strong>Paperplane Post</strong> (2023) — write a letter; it lands with a stranger, slowly.</li>
+      <li><strong>Kiln</strong> (2022) — glaze tests you can run before the firing.</li>
+    </ul>
+    <p>Currently booking projects for early 2027.
+    <a href="mailto:hello@junohart.example">hello@junohart.example</a></p>
+  </div>
+</noscript>
+
+<script src="js/fs-seed.js"></script>
+<script src="js/fs-core.js"></script>
+<script src="js/wm-core.js"></script>
+<script src="js/wm.js"></script>
+<script src="js/terminal-core.js"></script>
+<script src="js/dos.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/boot.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/apps.js"></script>
 </body>
 </html>
