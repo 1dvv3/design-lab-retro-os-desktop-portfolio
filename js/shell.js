@@ -1058,7 +1058,39 @@
     $('#start-btn').setAttribute('aria-expanded', 'true');
     startOpen = true;
     window.Sound.play('click');
+    /* Keyboard: land on the first item so Ctrl+Esc + arrows works (v4).
+       :focus-visible styling means mouse users see no change. */
+    var first = $('#start-menu .start-items button:not(:disabled)');
+    if (first) first.focus({ preventScroll: true });
   }
+  /* Start menu arrow-key navigation, mirroring .jos-menu (v4 bug scan:
+     arrows previously did nothing and focus never entered the menu). */
+  $('#start-menu').addEventListener('keydown', function (ev) {
+    var items = Array.prototype.slice.call(
+      document.querySelectorAll('#start-menu .start-items button:not(:disabled)'));
+    var idx = items.indexOf(document.activeElement);
+    function focusAt(i) {
+      if (!items.length) return;
+      items[(i + items.length) % items.length].focus({ preventScroll: true });
+    }
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); focusAt(idx + 1); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); focusAt(idx < 0 ? items.length - 1 : idx - 1); }
+    else if (ev.key === 'Home') { ev.preventDefault(); focusAt(0); }
+    else if (ev.key === 'End') { ev.preventDefault(); focusAt(items.length - 1); }
+    else if (ev.key === 'ArrowRight' && idx > -1 &&
+             items[idx].getAttribute('aria-haspopup') === 'menu') {
+      ev.preventDefault();
+      items[idx].dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+      setTimeout(function () {
+        var sub = document.querySelector('.jos-menu');
+        var f = sub && sub.querySelector('button:not(:disabled)');
+        if (f) f.focus({ preventScroll: true });
+      }, 240);
+    } else if (ev.key === 'ArrowLeft') {
+      ev.preventDefault(); closeMenus();
+      if (idx > -1) items[idx].focus({ preventScroll: true });
+    }
+  });
 
   /* ---------- Run / Find / Volume / About / Shutdown / Welcome ---------- */
   var RUN_MAP = {

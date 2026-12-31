@@ -591,6 +591,7 @@
       var dur = stepDur();
       return {
         playing: playing,
+        paused: !playing && step > 0,
         trackId: track().id,
         trackIndex: trackIndex,
         trackName: track().name,

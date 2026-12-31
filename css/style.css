@@ -712,6 +712,12 @@ body.is-marqueeing,body.is-marqueeing *{user-select:none!important;-webkit-user-
   table.exp-details td{overflow:hidden;text-overflow:ellipsis;padding:7px 6px}
   table.exp-details td:first-child{display:flex}
   .mail-list td{max-width:150px}
+  /* CE mail columns fit 390: fixed layout so Received is not clipped (v4) */
+  .mail-list table{table-layout:fixed;width:100%}
+  .mail-list th:nth-child(1){width:33%}
+  .mail-list th:nth-child(2){width:37%}
+  .mail-list th:nth-child(3){width:30%}
+  .mail-list td{overflow:hidden;text-overflow:ellipsis}
   .welcome-text h2{font-size:24px}
   .welcome-art{min-height:118px}
   .app-pad{flex:1;min-height:0}

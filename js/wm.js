@@ -308,7 +308,7 @@
   }
 
   function minimiseWin(win) {
-    if (!win || win.def.minimisable === false || !isVisible(win) || isCE()) return;
+    if (!win || win.def.minimisable === false || !isVisible(win)) return; /* CE minimises via taskbar tap (v4) */
     var from = { x: win.rect.x, y: win.rect.y, w: win.rect.w, h: win.rect.h };
     win.wasMaximised = win.state === 'maximised';
     win.state = 'minimised';
@@ -368,7 +368,7 @@
   function taskButtonClick(idOrWin) {
     var win = resolveWin(idOrWin);
     if (!win) return;
-    if (isVisible(win) && activeApp() === win && !isCE()) minimiseWin(win);
+    if (isVisible(win) && activeApp() === win) minimiseWin(win); /* CE too: taskbar tap toggles (v4) */
     else { restoreWin(win); focusWin(win, true); }
   }
 
@@ -527,7 +527,7 @@
               { x: pos.x, y: pos.y, w: win.rect.w, h: win.rect.h }, b, others(), 8);
             var wasHeld = held.x || held.y;
             var resisted = Core.resistSnap(pos, snapped, held, 6);
-            pos = { x: resisted.x, y: resisted.y };
+            pos = Core.clampDrag(resisted.x, resisted.y, win.rect.w, bar.offsetHeight || 24, b);
             held = { x: resisted.heldX, y: resisted.heldY };
             lastSnap = (held.x || held.y) ? { x: snapped.x, y: snapped.y } : null;
             if ((resisted.broke || (!wasHeld && lastSnap)) && root.Sound) {

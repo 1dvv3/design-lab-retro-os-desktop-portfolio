@@ -206,7 +206,12 @@
     var towardX = !s.snappedX || Math.sign(s.x - rect.x) === Math.sign(vel.x) || s.x === rect.x;
     var towardY = !s.snappedY || Math.sign(s.y - rect.y) === Math.sign(vel.y) || s.y === rect.y;
     if (!moved || !towardX || !towardY) return { x: rect.x, y: rect.y, snapped: false };
-    return { x: s.x, y: s.y, snapped: true };
+    /* Only the snapped axis moves: returning the projected coordinate on
+       the other axis flung windows clean off the desktop (v4 bug scan).
+       Clamp the result so the titlebar always stays reachable. */
+    var out = { x: s.snappedX ? s.x : rect.x, y: s.snappedY ? s.y : rect.y };
+    var clamped = clampDrag(out.x, out.y, rect.w, 24, bounds);
+    return { x: clamped.x, y: clamped.y, snapped: true };
   }
 
   /* Ghost-trail rects for minimise/restore: `count` wireframe outlines

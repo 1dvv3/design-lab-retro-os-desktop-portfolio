@@ -746,7 +746,7 @@
           lcdTitle.classList.toggle('is-scrolling',
             st.playing && lcdScroll.scrollWidth > lcdTitle.clientWidth + 4);
         }
-        lcdState.textContent = st.playing ? 'PLAYING' : 'STOPPED';
+        lcdState.textContent = st.playing ? 'PLAYING' : (st.paused ? 'PAUSED' : 'STOPPED');
         lcdTime.textContent = fmtTime(st.elapsedSec) + ' / ' + fmtTime(st.totalSec);
         progressFill.style.width = (st.totalSec
           ? Math.round(100 * st.elapsedSec / st.totalSec) : 0) + '%';
