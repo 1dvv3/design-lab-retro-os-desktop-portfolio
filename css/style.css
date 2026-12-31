@@ -2,7 +2,7 @@
    Tokens are exact period values; chrome never recolours except via
    Display Properties (in-fiction user settings). */
 :root{
-  --face:#c0c0c0; --face-lt:#dfdfdf; --hi:#ffffff; --sh:#808080; --dk:#404040;
+  --face:#c0c0c0; --face-lt:#dfdfdf; --hi:#ffffff; --sh:#808080; --dk:#0a0a0a;
   --desk:#008080; --title:#000080; --title-off:#808080; --sel:#000080;
   --ink:#000000; --paper:#ffffff; --link:#0000ee;
   --ui:"MS Sans Serif",Tahoma,Arimo,Verdana,sans-serif;
@@ -523,3 +523,230 @@ table.exp-details tr.is-sel td{background:var(--sel);color:#fff}
 .jos-boot-splash{background:linear-gradient(180deg,#7fd4ff 0%,#bfe9ff 45%,#008080 45.2%,#006a6a 100%)!important}
 .jos-boot-wordmark{text-shadow:3px 3px 0 rgba(0,0,64,.45)}
 .jos-boot-sub{font-family:var(--ui);font-size:14px!important;font-weight:700;text-shadow:1px 1px 0 rgba(0,0,64,.6)}
+
+/* ================= v3 finish pass (builder C) =================
+   Bevel tokens tightened to the 98.css reference set (outer shadow
+   #0a0a0a), no modern drop shadows, dotted-only marquee, fluid
+   taskbar, flat Start brand, VT323 shutdown/BSOD, filled JunoCE. */
+
+/* selection discipline: chrome never text-selects (#7) */
+#desktop,#taskbar,#start-menu,.jos-titlebar,.jos-menubar,.jos-menu,
+.jos-statusbar,.jos-toolbar,.dicon,.file-icon{user-select:none;-webkit-user-select:none}
+body.is-marqueeing,body.is-marqueeing *{user-select:none!important;-webkit-user-select:none!important;cursor:default!important}
+#marquee{border:1px dotted #fff;outline:1px dotted #000;outline-offset:1px;background:transparent}
+
+/* windows/dialogs: bevel only, no card elevation (#19) */
+.jos-window{box-shadow:var(--bevel-out)}
+.jos-dialog{box-shadow:var(--bevel-out)}
+.jos-window:not(.is-active) .jos-titlebar{
+  background:repeating-conic-gradient(#808080 0 25%,#7b7b7b 0 50%) 0 0/2px 2px;color:#f0f0f0}
+.jos-glyph-close::before,.jos-glyph-close::after{display:none}
+.jos-glyph-close{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M4 3h2v2h2V3h2v2h-2v2h2v2h-2v2H6V9H4V7h2V5H4z' fill='%23000'/%3E%3C/svg%3E") center/16px 14px no-repeat}
+.jos-glyph-min::before{left:4px;bottom:3px;width:6px;height:2px}
+.jos-btn:active:not(:disabled) > *,.jos-toolbtn:active:not(:disabled) > *{transform:translate(1px,1px)}
+.jos-snap-preview{inset:auto;margin:4px;border:1px dotted #fff;outline:1px dotted #000;outline-offset:1px}
+.jos-streak,.jos-streak-ghost{position:fixed;border:1px solid #fff;outline:1px dotted #000;z-index:9999;pointer-events:none;background:transparent}
+.jos-alttab-item .px-icon{width:32px;height:32px;display:block;margin:0 auto 4px}
+.jos-alttab-item.is-selected{outline:1px solid var(--title);outline-offset:-2px;background:#d4d4d4}
+.alttab-caption{flex-basis:100%;text-align:center;padding-top:4px;font-weight:700}
+
+/* desktop icon metrics: period pitch, label tight to glyph (#11) */
+.dicon{width:75px;padding:3px 2px 2px}
+.dicon .px-icon{margin-bottom:2px}
+.dicon .dlabel{line-height:1.2;max-width:73px}
+.dicon .px-icon.shortcut{left:calc(50% - 17px);top:23px}
+.dicon.is-dragging{z-index:6}
+.dicon-ghost{position:absolute;border:1px dotted #fff;outline:1px dotted #000;outline-offset:1px;pointer-events:none;z-index:4}
+.dicon.is-settling{transition:left 40ms steps(2),top 40ms steps(2)}
+
+/* taskbar: fluid buttons, no 180px slabs (#12); tray legibility (#13) */
+.task-btn{flex:1 1 0;max-width:180px;min-width:44px}
+.task-btn.is-minimised span{color:#404040}
+#tray-speaker .px-icon{width:20px;height:20px;filter:contrast(1.25)}
+#tray-speaker:active{box-shadow:var(--bevel-thin-in)}
+.task-overflow{flex:none;width:22px;height:24px;background:var(--face);box-shadow:var(--bevel-out);font-size:10px}
+
+/* Start: flat navy brand + dither edge, no gradient (#14) */
+.start-brand{background:
+  repeating-conic-gradient(#000080 0 25%,#00006a 0 50%) 100% 0/2px 2px repeat-y,
+  linear-gradient(#000080,#000080)}
+.start-items button .px-icon{width:24px;height:24px;image-rendering:pixelated}
+
+/* status bar: path field sized to content (#c.3) */
+.jos-statusbar .sfield:last-child{flex:0 1 auto;max-width:48%}
+.jos-statusbar .sfield.grow{flex:1 1 auto;min-width:0}
+.jos-dialog .dlg-btns{justify-content:flex-end}
+.jos-dialog.is-welcome .dlg-btns{justify-content:center}
+
+/* Welcome: display type + sunken tip well, dithered art (#23,c.5) */
+.welcome-text h2{font-family:"Libre Franklin",var(--ui);font-weight:800;font-size:28px;letter-spacing:-.3px;line-height:1.05}
+.welcome-tip{background:#fff;box-shadow:var(--bevel-in)}
+.welcome-art{background:
+  repeating-conic-gradient(rgba(255,255,255,.16) 0 25%,transparent 0 50%) 0 0/2px 2px,
+  linear-gradient(180deg,#1466c3 0,#7fd4ff 34%,#bfe9ff 52%,#008080 52.5%,#005f5f 72%,#1a7a3c 72.5%,#145c2c 100%)}
+.welcome-art img.wa-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.welcome-art .wa-caption{position:absolute;left:0;right:0;bottom:0;background:#000080;color:#fff;
+  font-size:10px;padding:2px 5px;text-align:left}
+
+/* LCD / LED contract styles for B's apps (#28,#29) */
+.lcd{background:
+  repeating-linear-gradient(0deg,rgba(15,56,15,.14) 0 1px,transparent 1px 3px),
+  repeating-linear-gradient(90deg,rgba(15,56,15,.14) 0 1px,transparent 1px 3px),
+  #9bbc0f;font-family:var(--dos);font-size:19px;line-height:1.1}
+.lcd .lcd-title{font-family:var(--dos);font-size:21px;font-weight:400}
+.lcd .lcd-meta{font-size:16px}
+.led{font-family:var(--dos);font-size:24px;line-height:1;padding:1px 6px 0;letter-spacing:3px;
+  background:repeating-linear-gradient(0deg,rgba(255,32,32,.12) 0 1px,transparent 1px 3px),#000}
+.step-grid i{height:14px}
+.tag-chip{background:var(--face);box-shadow:var(--bevel-thin-out)}
+.transcript p.is-now{background:#ffffc8;box-shadow:inset 2px 0 var(--title)}
+.mine-head{box-shadow:var(--bevel-in);background:var(--face);padding:5px 7px;margin-bottom:5px}
+.glaze-chip.is-sel{box-shadow:var(--bevel-in);outline:1px dotted #000;outline-offset:-4px}
+
+/* Display Properties CRT preview (#35) */
+.monitor-shell{padding:12px 12px 20px;position:relative}
+.monitor-shell::after{content:"";position:absolute;right:14px;bottom:7px;width:7px;height:7px;
+  background:#1a7a3c;box-shadow:inset 1px 1px #7ac74f}
+.monitor-screen{border-radius:14px/10px;box-shadow:var(--bevel-in),inset 0 0 0 3px #404040}
+.monitor-stand{width:92px;height:12px}
+.disp-list button{display:flex;align-items:center;gap:8px}
+.disp-list .wp-swatch{width:34px;height:22px;flex:none;box-shadow:var(--bevel-thin-in);image-rendering:pixelated}
+
+/* Help WinHelp grammar (#34) */
+.help-topic h2{font-family:"Libre Franklin",var(--ui);font-weight:700;color:#007000}
+.help-topic a,.help-jump{color:#007000;text-decoration:underline dotted;cursor:pointer}
+.help-tree button{padding-left:20px;position:relative}
+.help-tree button::before{content:"";position:absolute;left:5px;top:5px;width:9px;height:11px;
+  background:#fff;box-shadow:inset 0 0 0 1px #404040,inset 2px 0 #f2c230}
+
+/* Explorer/void fill: icon view uses the well, empty state centred */
+.exp-view{background:#fff}
+.exp-icons{gap:4px 2px;padding:10px 6px}
+.file-icon{width:84px}
+.exp-empty{color:#404040;padding:26px 18px}
+.app-pad{overflow:auto}
+.canvas-sunken{flex:0 1 auto}
+.track-list{min-height:74px}
+
+/* volume tray pop-up: vertical slider in-fiction (#36) */
+#volume-pop{position:fixed;right:4px;bottom:calc(var(--taskbar-h) + 3px);z-index:9600;
+  background:var(--face);box-shadow:var(--bevel-out);padding:10px 12px;width:118px;text-align:center}
+#volume-pop .vp-title{font-weight:700;margin-bottom:8px;text-align:left}
+#volume-pop input[type="range"]{writing-mode:vertical-lr;direction:rtl;width:28px;height:118px;appearance:none;background:transparent}
+#volume-pop input[type="range"]::-webkit-slider-runnable-track{width:4px;box-shadow:var(--bevel-thin-in);background:var(--face)}
+#volume-pop input[type="range"]::-webkit-slider-thumb{appearance:none;width:21px;height:11px;background:var(--face);box-shadow:var(--bevel-out);margin-left:-9px}
+#volume-pop input[type="range"]::-moz-range-track{width:4px;box-shadow:var(--bevel-thin-in);background:var(--face)}
+#volume-pop input[type="range"]::-moz-range-thumb{width:21px;height:11px;border:0;border-radius:0;background:var(--face);box-shadow:var(--bevel-out)}
+#volume-pop label.jos-check{justify-content:center;margin-top:6px}
+
+/* boot splash: dithered sky bands + segmented progress (#2,c.5) */
+.jos-boot-splash{background:
+  repeating-conic-gradient(rgba(255,255,255,.13) 0 25%,transparent 0 50%) 0 0/3px 3px,
+  linear-gradient(180deg,#000040 0,#000080 26%,#1466c3 48%,#7fd4ff 66%,#bfe9ff 76%,#008080 76.4%,#005f5f 100%)!important}
+.jos-boot-wordmark{font-size:clamp(72px,14vw,160px)!important;line-height:.95;letter-spacing:-3px!important;
+  text-shadow:4px 4px 0 rgba(0,0,64,.55);white-space:nowrap}
+.jos-boot-wordmark .boot-95{font-style:normal;font-weight:400;letter-spacing:-1px}
+.jos-boot-sub{font-family:var(--dos)!important;font-size:24px!important;font-weight:400!important}
+.jos-boot-bar{box-shadow:var(--bevel-in);background:#000080!important;border:0!important;padding:3px}
+.jos-boot-fill{background:repeating-linear-gradient(90deg,#c0c0c0 0 12px,transparent 12px 15px)!important}
+.boot-cursor{display:inline-block;width:11px;height:19px;background:#c0c0c0;vertical-align:-3px;
+  animation:boot-blink 530ms steps(1) infinite}
+@keyframes boot-blink{50%{opacity:0}}
+#boot-paint{position:fixed;inset:0;z-index:21000;background:#000;color:#c0c0c0;
+  font-family:VT323,"Courier New",monospace;font-size:20px;padding:28px 32px}
+.jos-bios-setup{position:absolute;inset:0;background:#0000aa;color:#fff;font-family:var(--dos);
+  font-size:21px;padding:5vh 7vw;z-index:2}
+.jos-bios-setup .bios-box{border:2px solid #fff;padding:18px 22px;max-width:760px;margin:0 auto;background:#0000aa}
+.jos-bios-setup h2{margin:0 0 14px;font-size:26px;font-weight:400;text-align:center}
+.jos-bios-setup table{border-collapse:collapse;width:100%}
+.jos-bios-setup td{padding:3px 10px 3px 0}
+.jos-bios-setup .bios-sel{background:#c0c0c0;color:#0000aa}
+.jos-bios-setup .bios-foot{margin-top:16px;text-align:center;color:#bfe9ff}
+
+/* shutdown: VT323 orange, left-of-centre, legible Power on (#3,#4) */
+#shutdown{align-items:flex-start;justify-content:center;text-align:left;padding:20px 12vw;color:#ff8000;
+  font-family:var(--dos)}
+.shutdown-safe{font-family:var(--dos);font-weight:400;font-size:clamp(34px,6vw,58px);line-height:1.12}
+.shutdown-sub{color:#ff8000;font-size:clamp(19px,2.6vw,25px)}
+#power-on{color:#000;background:var(--face);font-family:var(--ui);font-size:13px;min-width:118px;min-height:30px;margin-top:8px}
+
+/* BSOD: VT323, centred grey chip, composed block (#5) */
+#bsod{font-family:var(--dos);font-size:21px;line-height:1.35;padding:0;display:flex;align-items:center;justify-content:center}
+#bsod[hidden]{display:none}
+.bsod-inner{max-width:680px;width:calc(100vw - 48px);padding:24px 0}
+.bsod-title{display:block;width:max-content;margin:0 auto 26px;background:#c0c0c0;color:#0000aa;
+  font-weight:400;padding:0 16px;font-size:23px}
+.bsod-press{margin-top:30px}
+
+/* ---------- JunoCE filled shell (#39-#43,c.7) ---------- */
+.ce-accessories{display:none}
+@media (max-width:719px){
+  #icon-layer{grid-template-columns:repeat(4,1fr);padding:10px 6px 14px;gap:2px;overflow-y:auto;align-content:start}
+  .dicon{min-height:72px;padding:7px 2px 5px}
+  .dicon .dlabel{max-width:86px}
+  .ce-accessories{display:grid;grid-column:1/-1;grid-template-columns:1.25fr .8fr 1fr;gap:6px;margin-top:8px}
+  .ce-acc{background:var(--face);box-shadow:var(--bevel-out);padding:6px 7px;min-height:118px;color:#000;text-align:left}
+  .ce-acc h3{margin:0 0 5px;font-size:11px}
+  .ce-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;font-size:10px;text-align:center}
+  .ce-cal b{font-weight:700;color:#404040}
+  .ce-cal span{padding:1px 0}
+  .ce-cal span.is-today{background:var(--sel);color:#fff;outline:1px dotted #fff;outline-offset:-2px;font-weight:700}
+  .ce-clock-face{display:block;margin:2px auto 0}
+  .ce-clock-time{text-align:center;font-family:var(--dos);font-size:19px;line-height:1}
+  .ce-sticky{background:#ffffc8;box-shadow:var(--bevel-out);font-size:12px;line-height:1.45}
+  .ce-sticky h3{color:#808000}
+  /* Start anchored to taskbar, height = content (#40) */
+  #start-menu{left:0;right:auto;top:auto;bottom:var(--taskbar-h);width:min(330px,100vw);
+    max-height:calc(100dvh - var(--taskbar-h));min-width:0}
+  .start-items{overflow-y:auto}
+  .start-back{font-weight:700}
+  /* close-only CE title bars (#42) */
+  .jos-tbtn[data-act="min"],.jos-tbtn[data-act="max"]{display:none}
+  .jos-glyph-close{background-size:24px 20px}
+  /* Explorer columns fit 390: Name/Size/Modified, Type dropped (#41) */
+  table.exp-details{table-layout:fixed;width:100%}
+  table.exp-details th:nth-child(3),table.exp-details td:nth-child(3){display:none}
+  table.exp-details th:nth-child(1){width:52%}
+  table.exp-details th:nth-child(2){width:18%}
+  table.exp-details th:nth-child(4){width:30%}
+  table.exp-details td{overflow:hidden;text-overflow:ellipsis;padding:7px 6px}
+  table.exp-details td:first-child{display:flex}
+  .mail-list td{max-width:150px}
+  .welcome-text h2{font-size:24px}
+  .welcome-art{min-height:118px}
+  .app-pad{flex:1;min-height:0}
+  .jos-client{min-height:0}
+  .track-list{min-height:120px}
+  #volume-pop{bottom:calc(var(--taskbar-h) + 3px);width:132px}
+  #shutdown{padding:20px 8vw}
+  #bsod{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){
+  .boot-cursor{animation:none}
+  .dicon.is-settling{transition:none}
+}
+
+/* v3 alignment fixes from first screenshot pass */
+@media (max-width:719px){
+  .dicon{min-height:80px}
+  .ce-acc{min-height:138px}
+  .ce-photo{display:block;grid-column:1/-1;margin-top:6px;position:relative;box-shadow:var(--bevel-out);padding:3px;background:var(--face)}
+  .ce-photo img{display:block;width:100%;height:128px;object-fit:cover;image-rendering:pixelated}
+  .ce-photo-cap{position:absolute;left:3px;right:3px;bottom:3px;background:#000080;color:#fff;font-size:10px;padding:2px 6px}
+  table.exp-details{font-size:11px}
+  table.exp-details th:nth-child(1){width:44%}
+  table.exp-details th:nth-child(2){width:17%}
+  table.exp-details th:nth-child(4){width:39%}
+  .jos-glyph-close{background-size:20px 18px}
+}
+.ce-photo{display:none}
+@media (max-width:719px){.ce-photo{display:block}}
+/* window layer must not eat desktop icon pointer events (#9 root cause) */
+#window-layer{pointer-events:none}
+.jos-window{pointer-events:auto}
+.dicon .px-icon,.dicon .dlabel{pointer-events:none}
+/* splash uses B's dithered sky art when present, gradient beneath */
+.jos-boot-splash{background:
+  repeating-conic-gradient(rgba(255,255,255,.10) 0 25%,transparent 0 50%) 0 0/3px 3px,
+  url("../assets/img/splash-sky.png") center/cover no-repeat,
+  linear-gradient(180deg,#000040,#1466c3 55%,#008080 100%)!important}

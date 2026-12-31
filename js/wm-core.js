@@ -164,10 +164,87 @@
     return rects;
   }
 
+  /* Magnetic resistance (v3): while a window sits snapped on an axis,
+     pulling away first stretches a rubber band — the window lags the
+     pointer in 2px steps for up to `band` px, then breaks free.
+     `raw` is the unsnapped candidate, `snapped` the snapRect result,
+     `held` = {x,y} axes that were snapped on the previous move.
+     Returns {x, y, heldX, heldY, broke} where broke = an axis just
+     tore free this move (caller ticks the snap sound). */
+  function resistSnap(raw, snapped, held, band) {
+    band = band == null ? 6 : band;
+    function axis(rawV, snapV, wasHeld) {
+      var pull = rawV - snapV;
+      if (!wasHeld || pull === 0) return { v: snapV, held: snapV !== rawV, broke: false };
+      if (Math.abs(pull) <= band) {
+        /* The window trails the pointer in stepped 2px increments:
+           pull 1-2px = still stuck, 3-4 = 2px, 5-6 = 4px, then free. */
+        var lag = Math.sign(pull) *
+          Math.max(0, Math.ceil((Math.abs(pull) - 2) / 2) * 2);
+        return { v: snapV + lag, held: true, broke: false };
+      }
+      return { v: rawV, held: false, broke: true };
+    }
+    var ax = axis(raw.x, snapped.x, held && held.x);
+    var ay = axis(raw.y, snapped.y, held && held.y);
+    return { x: ax.v, y: ay.v, heldX: ax.held, heldY: ay.held,
+             broke: ax.broke || ay.broke };
+  }
+
+  /* Velocity-aware release (v3): flinging a window toward a snap target
+     within `reach` px completes the snap on pointer-up, even if the
+     pointer stopped short of the 8px capture zone. vel = px/ms. */
+  function velocityRelease(rect, vel, bounds, others, reach) {
+    reach = reach == null ? 24 : reach;
+    var speed = Math.hypot(vel.x, vel.y);
+    if (speed < 0.45) return { x: rect.x, y: rect.y, snapped: false };
+    /* Project where the window is heading, then snap that. */
+    var ahead = { x: rect.x + vel.x * 40, y: rect.y + vel.y * 40, w: rect.w, h: rect.h };
+    var s = snapRect(ahead, bounds, others, reach);
+    var moved = s.x !== rect.x || s.y !== rect.y;
+    /* Only accept a snap the fling actually points at. */
+    var towardX = !s.snappedX || Math.sign(s.x - rect.x) === Math.sign(vel.x) || s.x === rect.x;
+    var towardY = !s.snappedY || Math.sign(s.y - rect.y) === Math.sign(vel.y) || s.y === rect.y;
+    if (!moved || !towardX || !towardY) return { x: rect.x, y: rect.y, snapped: false };
+    return { x: s.x, y: s.y, snapped: true };
+  }
+
+  /* Ghost-trail rects for minimise/restore: `count` wireframe outlines
+     interpolating from->to, each lagging one step behind the leader so
+     the trail reads as a collapsing window, not a stray bar. */
+  function streakRects(from, to, t, count) {
+    count = count || 4;
+    var out = [];
+    for (var i = 0; i < count; i++) {
+      var lt = Math.max(0, Math.min(1, t - i * 0.09));
+      out.push({
+        x: Math.round(from.x + (to.x - from.x) * lt),
+        y: Math.round(from.y + (to.y - from.y) * lt),
+        w: Math.max(8, Math.round(from.w + (to.w - from.w) * lt)),
+        h: Math.max(6, Math.round(from.h + (to.h - from.h) * lt)),
+        fade: i
+      });
+    }
+    return out;
+  }
+
+  /* Per-app sensible maximum for persisted geometry, so a window once
+     dragged huge does not reopen as a grey void (audit #21). */
+  function clampGeometry(w, h, def, bounds) {
+    var maxW = (def && def.maxW) || Math.round((bounds.right - bounds.left) * 0.92);
+    var maxH = (def && def.maxH) || Math.round((bounds.bottom - bounds.top) * 0.94);
+    return {
+      w: Math.max(280, Math.min(w, maxW, Math.max(280, bounds.right - 16))),
+      h: Math.max(200, Math.min(h, maxH, Math.max(200, bounds.bottom - 16)))
+    };
+  }
+
   return {
     clampDrag: clampDrag, clampSize: clampSize, clampIntoView: clampIntoView,
     resizeRect: resizeRect, nextZ: nextZ, cycleNext: cycleNext,
     cascade: cascade, snapRect: snapRect, edgeIntent: edgeIntent,
-    tileRect: tileRect, tileRects: tileRects
+    tileRect: tileRect, tileRects: tileRects,
+    resistSnap: resistSnap, velocityRelease: velocityRelease,
+    streakRects: streakRects, clampGeometry: clampGeometry
   };
 });

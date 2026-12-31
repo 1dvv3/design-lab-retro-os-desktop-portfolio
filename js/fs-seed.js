@@ -64,15 +64,15 @@
   ].join('\r\n');
 
   return {
-    version: 2,
+    version: 3,
     tree: dir('C:', [
       dir('JUNO', [
         dir('Desktop', [
           file('My Computer', { app: 'explorer', icon: 'computer', target: 'C:\\',
-            meta: { order: 1, system: true, shortcut: true },
+            meta: { order: 1, system: true },
             modified: '2026-11-02T09:14:00' }),
           file('Recycle Bin', { app: 'recycle-bin', icon: 'bin', target: 'C:\\JUNO\\Recycle Bin',
-            meta: { order: 2, system: true, shortcut: true },
+            meta: { order: 2, system: true },
             modified: '2026-12-30T22:41:00' }),
           file('Read Me.txt', { app: 'notepad', icon: 'text', target: 'C:\\JUNO\\Documents\\Read Me.txt',
             meta: { order: 3, shortcut: true }, modified: '2026-12-18T16:02:00' }),
@@ -102,7 +102,15 @@
           file('Kiln.app', { size: 147456, app: 'kiln', icon: 'kiln',
             modified: '2022-03-22T14:17:00',
             meta: { year: 2022, role: 'Design + build', stack: 'Colour mixing, booking grid',
-                    blurb: 'Glaze simulator and studio bookings for a ceramics co-op.' } })
+                    blurb: 'Glaze simulator and studio bookings for a ceramics co-op.' } }),
+          dir('archive', [
+            file('carousel-2019.txt', { app: 'notepad', icon: 'text',
+              modified: '2019-06-15T23:47:00',
+              content: 'It auto-advanced. It had eleven slides.\r\nWe do not speak of it.\r\n' }),
+            file('flash-intro.txt', { app: 'notepad', icon: 'text',
+              modified: '2018-03-02T18:30:00',
+              content: 'A loading bar for the loading bar.\r\nAhead of its time, unfortunately.\r\n' })
+          ], { modified: '2026-12-01T12:00:00' })
         ], { modified: '2026-12-20T11:37:00' }),
 
         dir('Documents', [
@@ -145,6 +153,38 @@
               '  shino      — carbon trapping is not a bug, it is the point.',
               ''
             ].join('\r\n') }),
+          file('invoice-draft.txt', { app: 'notepad', icon: 'text',
+            created: '2026-12-10T14:20:00', modified: '2026-12-29T10:05:00',
+            content: [
+              'INVOICE (draft, do not send the draft, Juno)',
+              '',
+              'Kiln co-op — shelf booking page, second firing.',
+              '  2 days at the usual rate',
+              '  1 glaze argument, settled in my favour',
+              '',
+              'Total: enough for the good mugs.',
+              ''
+            ].join('\r\n') }),
+          file('gig-flyer-notes.txt', { app: 'notepad', icon: 'text',
+            created: '2026-11-14T19:40:00', modified: '2026-12-22T21:12:00',
+            content: [
+              'Harbour Radio fundraiser flyer:',
+              '',
+              '- Big type. Bigger than last year. Mara said so.',
+              '- The boat photo, not the stock one.',
+              '- Date in words, nobody reads numerals at a bus stop.',
+              ''
+            ].join('\r\n') }),
+          file('passwords.txt', { app: 'notepad', icon: 'text',
+            created: '2026-01-06T09:05:00', modified: '2026-01-06T09:05:00',
+            content: [
+              'Nice try.',
+              '',
+              'The passwords live in a password manager, like a',
+              'grown-up. This file exists to disappoint exactly',
+              'one kind of visitor. Hello.',
+              ''
+            ].join('\r\n') }),
           file('do-not-open.txt', { app: 'notepad', icon: 'text',
             created: '2026-12-31T00:01:00', modified: '2026-12-31T00:01:00',
             meta: { hidden: true },
@@ -166,8 +206,23 @@
           file('Night Bus.tun', { size: 10240, app: 'pocket-tunes', icon: 'music',
             modified: '2026-10-08T23:41:00', meta: { trackId: 'night-bus' } }),
           file('Kiln Room.tun', { size: 8192, app: 'pocket-tunes', icon: 'music',
-            modified: '2026-08-25T18:06:00', meta: { trackId: 'kiln-room' } })
-        ], { modified: '2026-11-19T21:20:00' }),
+            modified: '2026-08-25T18:06:00', meta: { trackId: 'kiln-room' } }),
+          file('Derwent Ferry.tun', { size: 11264, app: 'pocket-tunes', icon: 'music',
+            modified: '2026-12-05T17:44:00', meta: { trackId: 'derwent-ferry' } }),
+          file('Paperplane Waltz.tun', { size: 9216, app: 'pocket-tunes', icon: 'music',
+            modified: '2026-12-19T20:31:00', meta: { trackId: 'paperplane-waltz' } })
+        ], { modified: '2026-12-19T20:31:00' }),
+
+        dir('Pictures', [
+          file('derwent-dusk.bmp', { size: 162628, app: 'paint', icon: 'image',
+            modified: '2026-12-26T20:14:00', meta: { img: 'assets/img/pic-harbour.png' } }),
+          file('pasture.bmp', { size: 141582, app: 'paint', icon: 'image',
+            modified: '2026-11-30T15:02:00', meta: { img: 'assets/img/pic-pasture.png' } }),
+          file('the-desk.bmp', { size: 167792, app: 'paint', icon: 'image',
+            modified: '2026-12-28T22:47:00', meta: { img: 'assets/img/pic-desk.png' } }),
+          file('welcome-art.bmp', { size: 151155, app: 'paint', icon: 'image',
+            modified: '2026-12-31T01:12:00', meta: { img: 'assets/img/welcome-desk.png' } })
+        ], { modified: '2026-12-28T22:47:00' }),
 
         dir('Recycle Bin', [
           file('final_FINAL_v9_actually.psd', { icon: 'image', size: 50331648,

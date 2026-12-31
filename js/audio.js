@@ -8,6 +8,7 @@
 
   var ctx = null;
   var schemeGain = null;
+  var masterGain = null;   /* scheme + tunes -> lowpass -> compressor -> out */
   var unlocked = false;
   var muted = false;
   var volume = 0.8;
@@ -37,9 +38,18 @@
       var AC = root.AudioContext || root.webkitAudioContext;
       if (!AC) return null;
       ctx = new AC();
+      /* Master chain (v3): gentle 7.5kHz lowpass (period DAC softness)
+         into a compressor so scheme sounds + tunes never clip. */
+      masterGain = ctx.createGain();
+      var lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass'; lowpass.frequency.value = 7500; lowpass.Q.value = 0.4;
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 18; comp.ratio.value = 6;
+      comp.attack.value = 0.004; comp.release.value = 0.18;
+      masterGain.connect(lowpass); lowpass.connect(comp); comp.connect(ctx.destination);
       schemeGain = ctx.createGain();
       schemeGain.gain.value = volume * 0.9;
-      schemeGain.connect(ctx.destination);
+      schemeGain.connect(masterGain);
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
@@ -63,12 +73,75 @@
 
   /* ---------- synthesis primitives ---------- */
 
+  /* Chiptune voices (v3): duty-cycle pulses via PeriodicWave, a
+     32-step quantised triangle for bass, 15-bit LFSR noise for hats.
+     Plain square/triangle oscillators read as "web audio"; these read
+     as a sound chip. Waves are cached per context. */
+  var waveCache = {};
+  function pulseWave(duty) {
+    var key = 'pulse' + duty;
+    if (waveCache[key]) return waveCache[key];
+    var n = 64, real = new Float32Array(n), imag = new Float32Array(n);
+    for (var k = 1; k < n; k++) {
+      real[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty);
+      imag[k] = (2 / (k * Math.PI)) * (1 - Math.cos(k * Math.PI * duty));
+    }
+    waveCache[key] = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    return waveCache[key];
+  }
+  function steppedTriangleWave() {
+    if (waveCache.tri) return waveCache.tri;
+    var n = 64, real = new Float32Array(n), imag = new Float32Array(n);
+    for (var k = 1; k < n; k += 2) {
+      var sign = ((k - 1) / 2) % 2 === 0 ? 1 : -1;
+      imag[k] = sign * 8 / (Math.PI * Math.PI * k * k);
+    }
+    waveCache.tri = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+    return waveCache.tri;
+  }
+  /* 15-bit LFSR (NES-style): long mode = hiss, short mode = metallic. */
+  function lfsrBuffer(shortMode, seconds) {
+    var len = Math.floor(ctx.sampleRate * (seconds || 0.25));
+    var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    var data = buffer.getChannelData(0);
+    var reg = 1;
+    var period = shortMode ? 93 : 32767;
+    var hold = Math.max(1, Math.floor(ctx.sampleRate / 11025));
+    var out = 1;
+    for (var i = 0; i < len; i++) {
+      if (i % hold === 0) {
+        var bit = ((reg & 1) ^ ((reg >> (shortMode ? 6 : 1)) & 1)) & 1;
+        reg = (reg >> 1) | (bit << 14);
+        out = (reg & 1) ? 0.85 : -0.85;
+        if (i > 0 && i % (period * hold) === 0) reg = 1;
+      }
+      data[i] = out;
+    }
+    return buffer;
+  }
+  function voiceOsc(voice, freq, time) {
+    var osc = ctx.createOscillator();
+    if (voice === 'pulse12') osc.setPeriodicWave(pulseWave(0.125));
+    else if (voice === 'pulse25') osc.setPeriodicWave(pulseWave(0.25));
+    else if (voice === 'pulse50') osc.setPeriodicWave(pulseWave(0.5));
+    else if (voice === 'steptri') osc.setPeriodicWave(steppedTriangleWave());
+    else osc.type = voice || 'sine';
+    osc.frequency.setValueAtTime(freq, time);
+    return osc;
+  }
+
   function tone(freq, dur, opts) {
     opts = opts || {};
     var t = ctx.currentTime + (opts.delay || 0);
-    var osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = opts.type || 'sine';
-    osc.frequency.setValueAtTime(freq, t);
+    var osc = voiceOsc(opts.voice || opts.type || 'sine', freq, t), g = ctx.createGain();
+    if (opts.vibrato) {
+      var lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+      lfo.frequency.value = 5.5;
+      lfoGain.gain.setValueAtTime(0, t);
+      lfoGain.gain.linearRampToValueAtTime(freq * 0.006, t + Math.min(0.25, dur));
+      lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+      lfo.start(t); lfo.stop(t + dur + 0.05);
+    }
     if (opts.glideTo) osc.frequency.exponentialRampToValueAtTime(opts.glideTo, t + dur);
     var peak = opts.gain == null ? 0.08 : opts.gain;
     g.gain.setValueAtTime(0.0001, t);
@@ -82,10 +155,15 @@
   function noise(dur, opts) {
     opts = opts || {};
     var t = ctx.currentTime + (opts.delay || 0);
-    var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
-    var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
-    var data = buffer.getChannelData(0);
-    for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    var buffer;
+    if (opts.lfsr) {
+      buffer = lfsrBuffer(opts.lfsr === 'short', dur + 0.05);
+    } else {
+      var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+      buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
     var src = ctx.createBufferSource();
     src.buffer = buffer;
     var filter = ctx.createBiquadFilter();
@@ -106,10 +184,14 @@
      warm stacked thirds, not any real OS chime. */
   var SCHEME = {
     startup: function () {
+      /* Warm stacked thirds + 12.5% pulse arpeggio shimmer (~1.4s). */
       [261.63, 329.63, 392.00, 493.88].forEach(function (f, i) {
-        tone(f, 1.15 - i * 0.12, { type: 'triangle', gain: 0.07, delay: i * 0.14, attack: 0.03 });
+        tone(f, 1.15 - i * 0.12, { voice: 'steptri', gain: 0.07, delay: i * 0.14, attack: 0.03 });
       });
-      tone(130.81, 1.2, { type: 'sine', gain: 0.05, attack: 0.04 });
+      tone(130.81, 1.25, { type: 'sine', gain: 0.05, attack: 0.04 });
+      [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25].forEach(function (f, i) {
+        tone(f, 0.16, { voice: 'pulse12', gain: 0.016, delay: 0.42 + i * 0.085, attack: 0.004 });
+      });
     },
     shutdown: function () {
       [392.00, 329.63, 261.63].forEach(function (f, i) {
@@ -118,8 +200,8 @@
       tone(130.81, 0.7, { type: 'sine', gain: 0.04, delay: 0.32 });
     },
     error: function () {
-      tone(164.81, 0.22, { type: 'square', gain: 0.035 });
-      tone(155.56, 0.28, { type: 'square', gain: 0.03, delay: 0.05 });
+      tone(164.81, 0.22, { voice: 'pulse50', gain: 0.03 });
+      tone(155.56, 0.28, { voice: 'pulse50', gain: 0.026, delay: 0.05 });
     },
     exclamation: function () { tone(880, 0.18, { type: 'sine', gain: 0.07 }); },
     ding: function () { tone(1046.5, 0.25, { type: 'sine', gain: 0.06 }); },
@@ -127,7 +209,14 @@
       tone(659.25, 0.14, { type: 'triangle', gain: 0.06 });
       tone(880, 0.2, { type: 'triangle', gain: 0.06, delay: 0.13 });
     },
-    click: function () { noise(0.03, { freq: 5000, gain: 0.025 }); },
+    click: function () { noise(0.02, { freq: 5000, gain: 0.014, lfsr: 'short' }); },
+    /* v3 micro-sounds: magnet snap, icon-select tick, DOS key click. */
+    snap: function () {
+      noise(0.018, { freq: 3200, gain: 0.02, lfsr: 'short' });
+      tone(1180, 0.035, { voice: 'pulse12', gain: 0.012 });
+    },
+    tick: function () { noise(0.012, { freq: 6500, gain: 0.008, lfsr: 'short' }); },
+    keyclick: function () { noise(0.015, { filter: 'bandpass', freq: 2400, q: 1.6, gain: 0.02, lfsr: 'short' }); },
     pop: function () { tone(520, 0.09, { type: 'sine', gain: 0.06, glideTo: 240 }); },
     open: function () {
       tone(659.25, 0.09, { type: 'triangle', gain: 0.05 });
@@ -184,7 +273,7 @@
   var TRACKS = [
     {
       id: 'harbour-lights', name: 'Harbour Lights', bpm: 132,
-      leadWave: 'square', bassWave: 'triangle',
+      leadWave: 'pulse25', bassWave: 'steptri',
       lead: [
         [72, 0, 76, 0, 79, 0, 76, 0, 81, 0, 79, 76, 74, 0, 76, 0],
         [69, 0, 72, 0, 76, 0, 72, 0, 81, 0, 79, 76, 74, 0, 71, 0],
@@ -201,7 +290,7 @@
     },
     {
       id: 'night-bus', name: 'Night Bus', bpm: 104,
-      leadWave: 'triangle', bassWave: 'sine',
+      leadWave: 'pulse12', bassWave: 'steptri',
       lead: [
         [57, 0, 60, 64, 0, 62, 60, 0, 57, 0, 55, 0, 53, 0, 55, 0],
         [53, 0, 57, 60, 0, 59, 57, 0, 52, 0, 55, 0, 57, 0, 0, 0],
@@ -218,7 +307,7 @@
     },
     {
       id: 'kiln-room', name: 'Kiln Room', bpm: 88,
-      leadWave: 'triangle', bassWave: 'sine',
+      leadWave: 'pulse12', bassWave: 'steptri',
       lead: [
         [64, 0, 0, 67, 0, 71, 0, 0, 74, 0, 71, 0, 67, 0, 64, 0],
         [62, 0, 0, 66, 0, 69, 0, 0, 74, 0, 69, 0, 66, 0, 62, 0],
@@ -232,6 +321,40 @@
         [35, 0, 0, 0, 0, 0, 42, 0, 35, 0, 0, 0, 0, 0, 47, 0]
       ],
       arp: [[64, 67, 71, 76], [62, 66, 69, 74], [60, 64, 67, 72], [59, 62, 66, 71]]
+    },
+    {
+      id: 'derwent-ferry', name: 'Derwent Ferry', bpm: 116,
+      leadWave: 'pulse25', bassWave: 'steptri',
+      lead: [
+        [74, 0, 71, 0, 69, 0, 71, 74, 0, 0, 76, 0, 74, 0, 71, 0],
+        [69, 0, 66, 0, 64, 0, 66, 69, 0, 0, 71, 0, 69, 0, 66, 0],
+        [71, 0, 74, 0, 78, 0, 74, 0, 76, 0, 74, 71, 69, 0, 71, 0],
+        [66, 0, 69, 0, 74, 0, 71, 0, 69, 0, 0, 0, 62, 0, 0, 0]
+      ],
+      bass: [
+        [38, 0, 45, 0, 38, 0, 45, 0, 40, 0, 47, 0, 40, 0, 47, 0],
+        [35, 0, 42, 0, 35, 0, 42, 0, 38, 0, 45, 0, 38, 0, 45, 0],
+        [40, 0, 47, 0, 40, 0, 47, 0, 43, 0, 50, 0, 43, 0, 50, 0],
+        [42, 0, 49, 0, 42, 0, 49, 0, 38, 0, 0, 45, 38, 0, 0, 0]
+      ],
+      arp: [[62, 66, 69, 74], [59, 62, 66, 71], [64, 67, 71, 76], [66, 69, 74, 78]]
+    },
+    {
+      id: 'paperplane-waltz', name: 'Paperplane Waltz', bpm: 96,
+      leadWave: 'pulse12', bassWave: 'steptri',
+      lead: [
+        [77, 0, 0, 76, 0, 0, 74, 0, 0, 72, 0, 0, 74, 0, 0, 0],
+        [72, 0, 0, 74, 0, 0, 76, 0, 0, 79, 0, 0, 76, 0, 0, 0],
+        [74, 0, 0, 72, 0, 0, 69, 0, 0, 72, 0, 0, 74, 0, 0, 0],
+        [71, 0, 0, 74, 0, 0, 72, 0, 0, 0, 0, 0, 65, 0, 0, 0]
+      ],
+      bass: [
+        [41, 0, 0, 48, 0, 0, 53, 0, 0, 48, 0, 0, 41, 0, 0, 0],
+        [36, 0, 0, 43, 0, 0, 48, 0, 0, 43, 0, 0, 36, 0, 0, 0],
+        [38, 0, 0, 45, 0, 0, 50, 0, 0, 45, 0, 0, 38, 0, 0, 0],
+        [43, 0, 0, 50, 0, 0, 47, 0, 0, 43, 0, 0, 41, 0, 0, 0]
+      ],
+      arp: [[65, 69, 72, 77], [60, 64, 67, 72], [62, 65, 69, 74], [59, 62, 67, 71]]
     }
   ];
   var CHANNELS = ['lead', 'bass', 'hat', 'arp'];
@@ -247,6 +370,10 @@
   var queue = [];          /* {step, time} for rAF step sync */
   var activeSources = [];
   var mutedChannels = {};
+  var mutedSteps = {};      /* 'lead:4' -> true; live tracker-style mutes */
+  var levels = { lead: 0, bass: 0, hat: 0, arp: 0 };
+  var levelAt = { lead: 0, bass: 0, hat: 0, arp: 0 };
+  var playedStep = 0;       /* last step that actually sounded (elapsed) */
   var stepListeners = [];
   var tunesListeners = [];
 
@@ -259,28 +386,37 @@
     if (!tunesGain) {
       tunesGain = ctx.createGain();
       tunesGain.gain.value = muted ? 0 : tunesVolume * 0.9;
-      tunesGain.connect(ctx.destination);
+      tunesGain.connect(masterGain || ctx.destination);
     }
     return tunesGain;
   }
 
-  function scheduleNote(freq, time, dur, type, vol) {
-    var osc = ctx.createOscillator(), g = ctx.createGain();
-    osc.type = type;
-    osc.frequency.value = freq;
+  function scheduleNote(freq, time, dur, voice, vol, vibrato) {
+    var osc = voiceOsc(voice, freq, time), g = ctx.createGain();
+    if (vibrato && dur > 0.18) {
+      var lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+      lfo.frequency.value = 5.5;
+      lfoGain.gain.setValueAtTime(0, time);
+      lfoGain.gain.linearRampToValueAtTime(freq * 0.007, time + 0.22);
+      lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+      lfo.start(time); lfo.stop(time + dur + 0.02);
+      activeSources.push(lfo);
+    }
     g.gain.setValueAtTime(vol, time);
     g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
     osc.connect(g); g.connect(tunesGain);
     osc.start(time); osc.stop(time + dur + 0.02);
     activeSources.push(osc);
   }
+  function bumpLevel(channel, amount, time) {
+    /* Peak-hold meter data: UI decays from (amount, time). */
+    if (amount >= levels[channel] || time - levelAt[channel] > 0.4) {
+      levels[channel] = amount; levelAt[channel] = time;
+    }
+  }
   function scheduleHat(time, accent) {
-    var len = Math.floor(ctx.sampleRate * 0.03);
-    var buffer = ctx.createBuffer(1, len, ctx.sampleRate);
-    var data = buffer.getChannelData(0);
-    for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
     var src = ctx.createBufferSource();
-    src.buffer = buffer;
+    src.buffer = lfsrBuffer(accent, 0.05); /* accent = short-mode metallic */
     var filter = ctx.createBiquadFilter();
     filter.type = 'highpass';
     filter.frequency.value = 7000;
@@ -295,17 +431,25 @@
     var t = track();
     var bar = Math.floor(s / 16), inBar = s % 16;
     var dur = stepDur();
-    if (!mutedChannels.lead && t.lead[bar][inBar]) {
-      scheduleNote(midiHz(t.lead[bar][inBar]), time, dur * 0.92, t.leadWave, 0.1);
+    function live(ch) { return !mutedChannels[ch] && !mutedSteps[ch + ':' + inBar]; }
+    if (live('lead') && t.lead[bar][inBar]) {
+      scheduleNote(midiHz(t.lead[bar][inBar]), time, dur * 0.92, t.leadWave, 0.085, true);
+      bumpLevel('lead', 0.9, time);
     }
-    if (!mutedChannels.bass && t.bass[bar][inBar]) {
+    if (live('bass') && t.bass[bar][inBar]) {
       scheduleNote(midiHz(t.bass[bar][inBar]), time, dur * 1.8, t.bassWave, 0.13);
+      bumpLevel('bass', 1, time);
     }
-    if (!mutedChannels.arp) {
+    if (live('arp')) {
+      /* 60Hz-style chord arpeggio: one chord tone per step, 12.5% pulse. */
       var chord = t.arp[bar];
-      scheduleNote(midiHz(chord[inBar % chord.length] + 12), time, dur * 0.7, 'triangle', 0.028);
+      scheduleNote(midiHz(chord[inBar % chord.length] + 12), time, dur * 0.7, 'pulse12', 0.024);
+      bumpLevel('arp', 0.45, time);
     }
-    if (!mutedChannels.hat && inBar % 2 === 1) scheduleHat(time, inBar % 4 === 3);
+    if (live('hat') && inBar % 2 === 1) {
+      scheduleHat(time, inBar % 4 === 3);
+      bumpLevel('hat', inBar % 4 === 3 ? 0.7 : 0.45, time);
+    }
     queue.push({ step: s, time: time, trackId: t.id });
   }
 
@@ -325,6 +469,7 @@
     var now = ctx.currentTime, current = null;
     while (queue.length && queue[0].time <= now) current = queue.shift();
     if (current) {
+      playedStep = current.step;
       stepListeners.slice().forEach(function (fn) {
         try {
           fn({ step: current.step, bar: Math.floor(current.step / 16), trackId: current.trackId });
@@ -350,7 +495,9 @@
 
   var Tunes = {
     tracks: TRACKS.map(function (t) {
-      return { id: t.id, name: t.name, bpm: t.bpm, bars: 4, steps: STEPS, channels: CHANNELS.slice() };
+      return { id: t.id, name: t.name, bpm: t.bpm, bars: 4, steps: STEPS,
+               channels: CHANNELS.slice(),
+               durationSec: STEPS * (60 / t.bpm / 2) };
     }),
     channels: CHANNELS.slice(),
     play: function (trackId) {
@@ -405,6 +552,29 @@
       if (playing) { nextTime = ctx.currentTime + 0.06; schedulerTick(); }
       notifyTunes();
     },
+    seekFraction: function (f) {
+      f = Math.max(0, Math.min(1, Number(f) || 0));
+      Tunes.seekStep(Math.floor(f * STEPS));
+    },
+    toggleStep: function (channel, stepInBar) {
+      var key = channel + ':' + (((stepInBar % 16) + 16) % 16);
+      if (mutedSteps[key]) delete mutedSteps[key]; else mutedSteps[key] = true;
+      notifyTunes();
+      return !!mutedSteps[key];
+    },
+    stepMuted: function (channel, stepInBar) {
+      return !!mutedSteps[channel + ':' + (((stepInBar % 16) + 16) % 16)];
+    },
+    clearStepMutes: function () { mutedSteps = {}; notifyTunes(); },
+    levels: function () {
+      if (!ctx) return { lead: 0, bass: 0, hat: 0, arp: 0 };
+      var now = ctx.currentTime, out = {};
+      CHANNELS.forEach(function (ch) {
+        var age = now - levelAt[ch];
+        out[ch] = playing ? Math.max(0, levels[ch] - Math.max(0, age - 0.12) * 2.4) : 0;
+      });
+      return out;
+    },
     setChannelMuted: function (channel, value) {
       if (CHANNELS.indexOf(channel) === -1) return;
       mutedChannels[channel] = !!value;
@@ -424,9 +594,9 @@
         trackId: track().id,
         trackIndex: trackIndex,
         trackName: track().name,
-        step: step,
-        bar: Math.floor(step / 16),
-        elapsedSec: step * dur,
+        step: playing ? playedStep : step,
+        bar: Math.floor((playing ? playedStep : step) / 16),
+        elapsedSec: (playing ? playedStep : step) * dur,
         totalSec: STEPS * dur,
         mutedChannels: CHANNELS.filter(function (c) { return mutedChannels[c]; })
       };

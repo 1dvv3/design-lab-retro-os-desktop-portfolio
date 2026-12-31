@@ -151,12 +151,15 @@
     if (text != null) n.textContent = text;
     return n;
   }
-  function icon(key, cls) {
+  var ICON16 = { computer: 1, bin: 1, folder: 1, text: 1, dos: 1, music: 1, mail: 1,
+    tidepool: 1, fieldnotes: 1, paperplane: 1, kiln: 1, paint: 1, minefield: 1,
+    speaker: 1, help: 1, display: 1, image: 1 };
+  function icon(key, cls, small) {
     var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     s.setAttribute('class', 'px-icon' + (cls ? ' ' + cls : ''));
     s.setAttribute('aria-hidden', 'true');
     var u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    u.setAttribute('href', '#i-' + key);
+    u.setAttribute('href', (small && ICON16[key] ? '#i16-' : '#i-') + key);
     s.appendChild(u);
     return s;
   }
@@ -217,12 +220,16 @@
         b.appendChild(cs);
       }
       var slot = el('span', 'micon-slot');
-      if (item.icon) slot.appendChild(icon(item.icon));
+      if (item.icon) slot.appendChild(icon(item.icon, null, true));
       b.appendChild(slot);
       b.appendChild(el('span', null, item.label));
       if (item.accel) b.appendChild(el('span', 'accel', item.accel));
       if (item.submenu) b.appendChild(el('span', 'arrow', '▶'));
+      var subTimer = null;
+      b.addEventListener('mouseleave', function () { clearTimeout(subTimer); });
       b.addEventListener('mouseenter', function () {
+        clearTimeout(subTimer);
+        var openSubNow = function () {
         // close deeper menus, open submenu
         var idx = openMenus.indexOf(menu);
         openMenus.slice(idx + 1).forEach(function (m) { m.remove(); });
@@ -235,15 +242,22 @@
           var subItems = typeof item.submenu === 'function' ? item.submenu() : item.submenu;
           openMenu(subItems, r.right - 4, r.top - 3, { keep: true });
         }
+        };
+        /* submenu intent: brief hover delay, instant if a submenu is open */
+        if (item.submenu && openMenus.length < 2) subTimer = setTimeout(openSubNow, 180);
+        else openSubNow();
       });
       if (item.submenu) { b.setAttribute('aria-haspopup', 'menu'); b.setAttribute('aria-expanded', 'false'); }
       if (item.checked != null) b.setAttribute('aria-checked', String(!!item.checked));
       b.addEventListener('click', function () {
         if (item.submenu || item.disabled) return;
-        closeMenus();
-        closeStart();
-        if (opts.onClose) opts.onClose();
-        if (item.act) item.act();
+        b.classList.add('is-open'); /* period menu flash */
+        setTimeout(function () {
+          closeMenus();
+          closeStart();
+          if (opts.onClose) opts.onClose();
+          if (item.act) item.act();
+        }, 60);
       });
       menu.appendChild(b);
     });
@@ -582,15 +596,87 @@
       b.type = 'button';
       b.dataset.path = node.path;
       b.setAttribute('aria-label', node.name);
-      var pos = iconPos[node.name] || [8, 8 + i * 86];
+      var pos = iconPos[node.name] || [8, 8 + i * 80];
       b.style.left = pos[0] + 'px';
       b.style.top = pos[1] + 'px';
       b.appendChild(icon(iconFor(node)));
-      if (node.meta && node.meta.shortcut) b.appendChild(icon('shortcut', 'shortcut'));
+      if (node.meta && node.meta.shortcut && !node.meta.system) b.appendChild(icon('shortcut', 'shortcut'));
       b.appendChild(el('span', 'dlabel', node.name.replace(/\.txt$/, '')));
       layer.appendChild(b);
       attachIconBehaviour(b, node);
     });
+    if (isCE()) renderCEExtras(layer);
+  }
+  /* JunoCE desktop is filled: every program + desk accessories (#39) */
+  function renderCEExtras(layer) {
+    var extras = [
+      ['Tidepool', 'tidepool', 'tidepool'], ['Fieldnotes', 'fieldnotes', 'fieldnotes'],
+      ['Paperplane', 'paperplane', 'paperplane'], ['Kiln', 'kiln', 'kiln'],
+      ['Paint', 'paint', 'paint'], ['Minefield', 'minefield', 'minefield'],
+      ['Documents', 'folder', null], ['Help', 'help', 'help'],
+      ['Display', 'display', 'display']
+    ];
+    extras.forEach(function (x) {
+      var b = el('button', 'dicon ce-extra');
+      b.type = 'button';
+      b.setAttribute('aria-label', x[0]);
+      b.appendChild(icon(x[1]));
+      b.appendChild(el('span', 'dlabel', x[0]));
+      b.addEventListener('click', function () {
+        if (x[2]) openApp(x[2]);
+        else openApp('explorer', { path: window.JunoFS.HOME + '\\Documents', title: 'Documents' });
+      });
+      layer.appendChild(b);
+    });
+    var acc = el('div', 'ce-accessories');
+    /* Calendar: current month, today circled in navy */
+    var cal = el('div', 'ce-acc');
+    var now = new Date();
+    cal.appendChild(el('h3', null, now.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' })));
+    var grid = el('div', 'ce-cal');
+    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach(function (d) { grid.appendChild(el('b', null, d)); });
+    var first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+    var days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    for (var i = 0; i < first; i++) grid.appendChild(el('span', null, ''));
+    for (var d = 1; d <= days; d++) {
+      grid.appendChild(el('span', d === now.getDate() ? 'is-today' : null, String(d)));
+    }
+    cal.appendChild(grid);
+    acc.appendChild(cal);
+    /* Clock: pixel analog face + VT323 time */
+    var clk = el('div', 'ce-acc');
+    clk.appendChild(el('h3', null, 'Clock'));
+    var face = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    face.setAttribute('class', 'ce-clock-face');
+    face.setAttribute('width', '64'); face.setAttribute('height', '64');
+    face.setAttribute('viewBox', '0 0 64 64');
+    face.setAttribute('aria-hidden', 'true');
+    var hh = (now.getHours() % 12 + now.getMinutes() / 60) * 30;
+    var mm = now.getMinutes() * 6;
+    face.innerHTML = '<rect x="2" y="2" width="60" height="60" fill="#fff" stroke="#000"/>' +
+      '<path d="M32 6v6M32 52v6M6 32h6M52 32h6" stroke="#000" stroke-width="3"/>' +
+      '<line x1="32" y1="32" x2="32" y2="17" stroke="#000" stroke-width="4" transform="rotate(' + hh + ' 32 32)"/>' +
+      '<line x1="32" y1="32" x2="32" y2="10" stroke="#000080" stroke-width="3" transform="rotate(' + mm + ' 32 32)"/>' +
+      '<rect x="29" y="29" width="6" height="6" fill="#000"/>';
+    clk.appendChild(face);
+    clk.appendChild(el('div', 'ce-clock-time',
+      now.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' })));
+    acc.appendChild(clk);
+    /* Sticky note from Juno */
+    var sticky = el('div', 'ce-acc ce-sticky');
+    sticky.appendChild(el('h3', null, 'Sticky'));
+    sticky.appendChild(el('div', null, 'kiln shelf Sat — don\'t forget.\n\nthen: harbour at dusk, if the light behaves. — J'));
+    sticky.style.whiteSpace = 'pre-line';
+    acc.appendChild(sticky);
+    layer.appendChild(acc);
+    var photoStrip = el('div', 'ce-photo');
+    var stripImg = el('img');
+    stripImg.alt = '';
+    stripImg.src = 'assets/img/wallpaper-harbour.png';
+    stripImg.addEventListener('error', function () { photoStrip.remove(); });
+    photoStrip.appendChild(stripImg);
+    photoStrip.appendChild(el('span', 'ce-photo-cap', 'Derwent at dusk — Juno\'s wallpaper, JunoCE edition'));
+    layer.appendChild(photoStrip);
   }
   function selectIcon(path, additive) {
     if (!additive) selected = {};
@@ -603,31 +689,63 @@
     var lastClick = 0, drag = null;
     b.addEventListener('pointerdown', function (ev) {
       if (ev.button === 2) { selectIcon(node.path); return; }
-      selectIcon(node.path, ev.ctrlKey || ev.metaKey);
+      if (!selected[node.path]) selectIcon(node.path, ev.ctrlKey || ev.metaKey);
+      else if (ev.ctrlKey || ev.metaKey) selectIcon(node.path, true);
       if (isCE()) return;
-      drag = { sx: ev.clientX, sy: ev.clientY, ox: b.offsetLeft, oy: b.offsetTop, moved: false };
+      ev.preventDefault();
+      try { b.setPointerCapture(ev.pointerId); } catch (e) {}
+      var group = Array.prototype.slice.call(document.querySelectorAll('.dicon.is-sel'))
+        .map(function (d) { return { el: d, ox: d.offsetLeft, oy: d.offsetTop, path: d.dataset.path }; });
+      if (!group.length) group = [{ el: b, ox: b.offsetLeft, oy: b.offsetTop, path: node.path }];
+      drag = { sx: ev.clientX, sy: ev.clientY, moved: false, group: group, ghosts: [] };
+      function snap(v, pitch) {
+        var g = Math.round((v - 8) / pitch) * pitch + 8;
+        return Math.abs(g - v) <= 6 ? g : v; /* magnetise last 6px */
+      }
       function mv(e) {
         if (!drag) return;
         var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-        if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+        if (Math.abs(dx) + Math.abs(dy) > 4 && !drag.moved) {
+          drag.moved = true;
+          document.body.classList.add('is-marqueeing');
+          drag.group.forEach(function (g) {
+            var ghost = el('div', 'dicon-ghost');
+            ghost.style.left = g.ox + 'px'; ghost.style.top = g.oy + 'px';
+            ghost.style.width = g.el.offsetWidth + 'px';
+            ghost.style.height = g.el.offsetHeight + 'px';
+            $('#icon-layer').appendChild(ghost);
+            drag.ghosts.push(ghost);
+            g.el.classList.add('is-dragging');
+          });
+        }
         if (drag.moved) {
-          b.style.left = Math.max(0, drag.ox + dx) + 'px';
-          b.style.top = Math.max(0, drag.oy + dy) + 'px';
-          b.style.zIndex = 6;
+          drag.group.forEach(function (g) {
+            g.el.style.left = Math.max(0, snap(g.ox + dx, 82)) + 'px';
+            g.el.style.top = Math.max(0, snap(g.oy + dy, 80)) + 'px';
+          });
         }
       }
       function up() {
         document.removeEventListener('pointermove', mv);
         document.removeEventListener('pointerup', up);
+        document.body.classList.remove('is-marqueeing');
         if (drag && drag.moved) {
-          var gx = Math.round((b.offsetLeft - 8) / 84) * 84 + 8;
-          var gy = Math.round((b.offsetTop - 8) / 86) * 86 + 8;
-          b.style.left = Math.max(0, gx) + 'px';
-          b.style.top = Math.max(0, gy) + 'px';
-          iconPos[node.name] = [b.offsetLeft, b.offsetTop];
+          drag.ghosts.forEach(function (g) { g.remove(); });
+          drag.group.forEach(function (g) {
+            var gx = Math.max(0, Math.round((g.el.offsetLeft - 8) / 82) * 82 + 8);
+            var gy = Math.max(0, Math.round((g.el.offsetTop - 8) / 80) * 80 + 8);
+            g.el.classList.add('is-settling');
+            g.el.style.left = (gx + 2) + 'px'; g.el.style.top = (gy + 2) + 'px';
+            setTimeout(function () {
+              g.el.style.left = gx + 'px'; g.el.style.top = gy + 'px';
+              setTimeout(function () { g.el.classList.remove('is-settling', 'is-dragging'); }, 50);
+            }, 45);
+            var n = window.JunoFS.stat(g.path);
+            if (n) iconPos[n.name] = [gx, gy];
+          });
           save('junoos-icons-v2', iconPos);
+          window.Sound.play('click');
         }
-        b.style.zIndex = '';
         drag = null;
       }
       document.addEventListener('pointermove', mv);
@@ -643,6 +761,15 @@
       if (ev.key === 'Enter') openNode(node);
       else if (ev.key === 'F2') { ev.preventDefault(); renameNode(node); }
       else if (ev.key === 'Delete') deleteNode(node);
+      else if (ev.ctrlKey && ev.key.indexOf('Arrow') === 0) {
+        ev.preventDefault();
+        var stepX = ev.key === 'ArrowLeft' ? -82 : ev.key === 'ArrowRight' ? 82 : 0;
+        var stepY = ev.key === 'ArrowUp' ? -80 : ev.key === 'ArrowDown' ? 80 : 0;
+        b.style.left = Math.max(0, b.offsetLeft + stepX) + 'px';
+        b.style.top = Math.max(0, b.offsetTop + stepY) + 'px';
+        iconPos[node.name] = [b.offsetLeft, b.offsetTop];
+        save('junoos-icons-v2', iconPos);
+      }
     });
     b.addEventListener('contextmenu', function (ev) {
       ev.preventDefault();
@@ -722,12 +849,16 @@
       if (ev.target !== desktop && ev.target.id !== 'icon-layer' && ev.target.id !== 'window-layer') return;
       closeMenus(); closeStart();
       if (isCE() || ev.button !== 0) return;
+      ev.preventDefault();
+      if (window.getSelection) window.getSelection().removeAllRanges();
       var rect = desktop.getBoundingClientRect();
       var sx = ev.clientX - rect.left, sy = ev.clientY - rect.top, moved = false;
       function mv(e) {
         var cx = e.clientX - rect.left, cy = e.clientY - rect.top;
         if (Math.abs(cx - sx) + Math.abs(cy - sy) > 4) moved = true;
         if (!moved) return;
+        document.body.classList.add('is-marqueeing');
+        if (window.getSelection) window.getSelection().removeAllRanges();
         marquee.hidden = false;
         marquee.style.left = Math.min(sx, cx) + 'px';
         marquee.style.top = Math.min(sy, cy) + 'px';
@@ -738,6 +869,7 @@
         document.querySelectorAll('.dicon').forEach(function (d) {
           var inside = d.offsetLeft + 38 > x1 && d.offsetLeft + 38 < x2 &&
                        d.offsetTop + 20 > y1 && d.offsetTop + 20 < y2;
+          if (inside && !selected[d.dataset.path]) window.Sound.play('click');
           if (inside) selected[d.dataset.path] = true;
           d.classList.toggle('is-sel', inside);
         });
@@ -745,6 +877,8 @@
       function up() {
         document.removeEventListener('pointermove', mv);
         document.removeEventListener('pointerup', up);
+        document.body.classList.remove('is-marqueeing');
+        if (window.getSelection) window.getSelection().removeAllRanges();
         marquee.hidden = true;
         if (!moved) { selected = {}; document.querySelectorAll('.dicon.is-sel')
           .forEach(function (d) { d.classList.remove('is-sel'); }); }
@@ -781,9 +915,9 @@
     if (mode === 'name') nodes.sort(function (a, b) { return a.name.localeCompare(b.name); });
     if (mode === 'type') nodes.sort(function (a, b) { return typeName(a).localeCompare(typeName(b)); });
     iconPos = {};
-    var perCol = Math.max(1, Math.floor(($('#desktop').clientHeight - 16) / 86));
+    var perCol = Math.max(1, Math.floor(($('#desktop').clientHeight - 16) / 80));
     nodes.forEach(function (node, i) {
-      iconPos[node.name] = [8 + Math.floor(i / perCol) * 84, 8 + (i % perCol) * 86];
+      iconPos[node.name] = [8 + Math.floor(i / perCol) * 82, 8 + (i % perCol) * 80];
     });
     save('junoos-icons-v2', iconPos);
     renderDesktop();
@@ -826,7 +960,33 @@
         openMenu(items, x, Math.max(4, r.top - 3), { keep: true });
       };
       b.addEventListener('mouseenter', function () { if (!isCE()) openSub(); });
-      b.addEventListener('click', openSub);
+      b.addEventListener('click', function () {
+        if (!isCE()) { openSub(); return; }
+        var itemsEl = document.querySelector('#start-menu .start-items');
+        if (!itemsEl) return;
+        closeMenus();
+        itemsEl.innerHTML = '';
+        var back = el('button', 'start-back');
+        back.type = 'button';
+        back.appendChild(icon('folder'));
+        back.appendChild(el('span', null, '\u25c0 Back'));
+        back.addEventListener('click', buildStartMenu);
+        itemsEl.appendChild(back);
+        itemsEl.appendChild(document.createElement('hr'));
+        var subItems = typeof submenu === 'function' ? submenu() : submenu;
+        subItems.forEach(function (item) {
+          if (item.sep) { itemsEl.appendChild(document.createElement('hr')); return; }
+          var row = el('button');
+          row.type = 'button';
+          if (item.icon) row.appendChild(icon(item.icon));
+          row.appendChild(el('span', null, item.label));
+          row.addEventListener('click', function () {
+            closeMenus(); closeStart();
+            if (item.act) item.act();
+          });
+          itemsEl.appendChild(row);
+        });
+      });
     } else {
       b.addEventListener('mouseenter', function () {
         closeMenus();
@@ -982,6 +1142,34 @@
       buttons: [{ label: 'Close', value: 'close', isDefault: true }],
       onOpen: function () { input.focus(); } });
   }
+  var volumePop = null;
+  function closeVolumePop() { if (volumePop) { volumePop.remove(); volumePop = null; } }
+  function volumePopup() {
+    if (volumePop) { closeVolumePop(); return; }
+    closeMenus(); closeStart();
+    volumePop = el('div');
+    volumePop.id = 'volume-pop';
+    volumePop.setAttribute('role', 'dialog');
+    volumePop.setAttribute('aria-label', 'Volume');
+    volumePop.appendChild(el('div', 'vp-title', 'Volume'));
+    var slider = el('input');
+    slider.type = 'range'; slider.min = '0'; slider.max = '100';
+    slider.value = String(Math.round(window.Sound.volume() * 100));
+    slider.setAttribute('aria-label', 'Volume');
+    slider.addEventListener('input', function () {
+      window.Sound.setVolume(slider.value / 100);
+      window.Sound.play('ding');
+    });
+    volumePop.appendChild(slider);
+    var muteLabel = el('label', 'jos-check');
+    var mute = el('input'); mute.type = 'checkbox'; mute.checked = window.Sound.isMuted();
+    mute.addEventListener('change', function () { window.Sound.setMuted(mute.checked); });
+    muteLabel.appendChild(mute);
+    muteLabel.appendChild(el('span', null, 'Mute'));
+    volumePop.appendChild(muteLabel);
+    document.body.appendChild(volumePop);
+    slider.focus();
+  }
   function volumeDialog() {
     var body = el('div');
     var row = el('div', 'ctl-row');
@@ -1025,7 +1213,7 @@
     });
     body.appendChild(dl);
     body.appendChild(el('p', null,
-      'Juno Hart and JunoOS are fictional. The window manager, filesystem and ' +
+      'JunoOS 95, still running Juno\'s desk in 2026. Juno Hart and JunoOS are fictional. The window manager, filesystem and ' +
       'programs are real, and everything on this machine does something.'));
     Dialog.custom({ title: 'About JunoOS', body: body, width: 380,
       buttons: [{ label: 'OK', value: 'ok', isDefault: true }] });
@@ -1083,6 +1271,12 @@
     art.appendChild(el('span', 'wa-sun'));
     art.appendChild(icon('computer'));
     art.appendChild(icon('paperplane', 'wa-plane'));
+    var photo = el('img', 'wa-photo');
+    photo.alt = '';
+    photo.src = 'assets/img/welcome-desk.png';
+    photo.addEventListener('error', function () { photo.remove(); });
+    art.appendChild(photo);
+    art.appendChild(el('span', 'wa-caption', 'Juno\'s desk, Hobart'));
     body.appendChild(art);
     var text = el('div', 'welcome-text');
     text.appendChild(el('h2', null, 'Welcome to JunoOS'));
@@ -1115,10 +1309,13 @@
     foot.appendChild(nextTip);
     text.appendChild(foot);
     body.appendChild(text);
-    Dialog.custom({ title: 'Welcome', body: body, width: 560, cancelValue: 'close',
+    var welcomePromise = Dialog.custom({ title: 'Welcome', body: body, width: 560, cancelValue: 'close',
       buttons: [{ label: 'Close', value: 'close', isDefault: true, act: function () {
         save('junoos-welcome-v2', check.checked ? 'show' : 'hide');
       } }] });
+    var dlgEl = document.querySelector('#dialog-layer .jos-dialog:last-child');
+    if (dlgEl) dlgEl.classList.add('is-welcome');
+    return welcomePromise;
   }
 
   /* ---------- taskbar ---------- */
@@ -1127,7 +1324,7 @@
     wrap.innerHTML = '';
     var active = window.WM.activeApp();
     window.WM.listWindows().forEach(function (win) {
-      var b = el('button', 'task-btn' + (win === active && win.state !== 'minimised' ? ' is-active' : ''));
+      var b = el('button', 'task-btn' + (win === active && win.state !== 'minimised' ? ' is-active' : '') + (win.state === 'minimised' ? ' is-minimised' : ''));
       b.type = 'button';
       b.dataset.win = win.instanceId;
       var def = win.def || {};
@@ -1163,7 +1360,7 @@
   }
   function syncSpeaker() {
     $('#tray-speaker').innerHTML = '';
-    $('#tray-speaker').appendChild(icon(window.Sound.isMuted() ? 'speaker-muted' : 'speaker'));
+    $('#tray-speaker').appendChild(icon(window.Sound.isMuted() ? 'speaker-muted' : 'speaker', null, true));
   }
 
   /* ---------- keyboard eggs ---------- */
@@ -1253,7 +1450,11 @@
         { label: 'Properties', act: function () { openApp('display'); } }
       ], ev.clientX, ev.clientY - 120);
     });
-    $('#tray-speaker').addEventListener('click', volumeDialog);
+    $('#tray-speaker').addEventListener('click', volumePopup);
+    $('#tray-speaker').title = 'Volume';
+    document.addEventListener('pointerdown', function (ev) {
+      if (volumePop && !ev.target.closest('#volume-pop,#tray-speaker')) closeVolumePop();
+    }, true);
     window.Sound.onChange(syncSpeaker);
     syncSpeaker();
     tickClock();
@@ -1272,19 +1473,27 @@
     window.Boot.run({
       mountEl: document.body,
       onDone: function (info) {
+        var paint = document.getElementById('boot-paint');
+        if (paint) paint.remove();
         if (!isCE()) {
+          var vw = window.innerWidth, vh = window.innerHeight;
           openApp('explorer', { path: window.JunoFS.HOME + '\\Projects', title: 'Projects',
-            x: Math.max(560, window.innerWidth - 600), y: 64, w: 500, h: 420, focus: false });
+            x: Math.min(830, Math.max(470, vw - 580)), y: 104, w: 540, h: Math.min(430, vh - 220), focus: false });
+          openApp('pocket-tunes', { focus: false,
+            x: Math.max(120, vw - 452), y: Math.max(120, vh - 452), w: 420, h: 392 });
           openApp('notepad', { path: window.JunoFS.HOME + '\\Documents\\Read Me.txt',
-            x: 150, y: 44, w: 520, h: 470 });
-          var tunes = openApp('pocket-tunes', { focus: false });
-          if (tunes) window.WM.minimiseApp(tunes);
+            x: 168, y: 56, w: 560, h: Math.min(520, vh - 150) });
         }
         if (store('junoos-welcome-v2', 'show') !== 'hide') welcomeDialog();
         playStartupChime();
         announce('JunoOS desktop. ' + desktopNodes().length + ' icons. Press Ctrl+Escape for the Start menu.');
       }
     });
+    /* boot overlay (or desktop, if skipped) now owns first paint */
+    setTimeout(function () {
+      var paint = document.getElementById('boot-paint');
+      if (paint) paint.remove();
+    }, 60);
   }
 
   window.JunoShell = {

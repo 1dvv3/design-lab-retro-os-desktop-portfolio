@@ -251,6 +251,7 @@
             '  START <app|file>            launch a program (START TIDEPOOL)',
             '  VER  DATE  TIME  CLS        the usual',
             '  EXIT                        close this prompt',
+            '  WIN  MEM                    the usual, continued',
             dim('  ABOUT and PROJECTS also work. So does LS, if you insist.')
           ));
         case 'ver':
@@ -417,7 +418,9 @@
           return result(L('JunoOS has one desktop. It is teal.',
             dim('Display Properties can change the wallpaper, like a civilised OS.')));
         case 'win':
-          return result(L('You are already in JunoOS. The bevels gave it away.'));
+          return result(L(
+            'JunoOS 95 is already running.',
+            dim('You are looking at it. The bevels gave it away.')));
         case 'mem':
           return result(L(
             'Memory Type        Total       Used       Free',

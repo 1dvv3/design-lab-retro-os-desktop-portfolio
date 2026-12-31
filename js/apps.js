@@ -8,6 +8,57 @@
   var fmtSize = window.JunoUI.fmtSize, fmtDate = window.JunoUI.fmtDate;
   var typeName = window.JunoUI.typeName, iconFor = window.JunoUI.iconFor;
 
+  /* v3 app-client styles (builder B). Chrome stays in css/style.css;
+     these are the insides of Juno's programs. */
+  (function injectAppStyle() {
+    if (document.getElementById('jos-apps-v3')) return;
+    var st = document.createElement('style');
+    st.id = 'jos-apps-v3';
+    st.textContent = [
+      '.tunes-body{display:flex;flex-direction:column;gap:6px;padding:8px;flex:1;min-height:0}',
+      '.lcd{position:relative;cursor:pointer}',
+      '.lcd-title{overflow:hidden;white-space:nowrap}',
+      '.lcd-title .lcd-scroll{display:inline-block;padding-left:0}',
+      '.lcd-title.is-scrolling .lcd-scroll{animation:lcd-marquee 7s steps(60) infinite}',
+      '@keyframes lcd-marquee{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(-34%)}}',
+      '@media (prefers-reduced-motion:reduce){.lcd-title.is-scrolling .lcd-scroll{animation:none}}',
+      '.lcd-progress{height:8px;margin-top:5px;background:rgba(15,56,15,.25);box-shadow:inset 1px 1px rgba(15,56,15,.5)}',
+      '.lcd-progress i{display:block;height:100%;background:#0f380f;width:0}',
+      '.lcd-meters{display:flex;gap:10px;margin-top:5px;font-size:13px}',
+      '.lcd-meters .meter{display:flex;align-items:center;gap:3px}',
+      '.lcd-meters .meter b{font-weight:400}',
+      '.lcd-meters .segs{display:flex;gap:1px}',
+      '.lcd-meters .segs i{width:5px;height:9px;background:rgba(15,56,15,.22)}',
+      '.lcd-meters .segs i.on{background:#0f380f}',
+      '.step-rows{display:flex;flex-direction:column;gap:2px}',
+      '.step-row{display:grid;grid-template-columns:44px repeat(16,1fr);gap:2px;align-items:center}',
+      '.step-row .row-label{font-size:11px;display:flex;align-items:center;gap:4px}',
+      '.step-row .row-label i{width:8px;height:8px;flex:none;box-shadow:inset 1px 1px rgba(0,0,0,.4)}',
+      '.step-cell{height:15px;background:#8a8a8a;box-shadow:var(--bevel-thin-in);padding:0}',
+      '.step-cell.beat{background:#767676}',
+      '.step-cell.has-note{background:#5a7a3a}',
+      '.step-cell.is-muted{background:#a8a8a8;box-shadow:var(--bevel-thin-in),inset 0 0 0 2px #c00000}',
+      '.step-cell.now{outline:2px solid #000;outline-offset:-2px}',
+      '.step-cell.now.has-note{background:#ffe08a}',
+      '.transport .jos-btn{min-width:44px;font-size:14px}',
+      '.chan-btn.is-pressed{box-shadow:var(--bevel-in);font-weight:700}',
+      '.face-btn svg{display:block;margin:auto}',
+      '.paint-tools{width:64px}',
+      '.paint-tools .jos-toolbtn{width:30px;height:28px;justify-content:center;padding:2px}',
+      '.paint-tools .tool-grid{display:grid;grid-template-columns:30px 30px;gap:3px}',
+      '.palette-wrap{display:flex;gap:8px;align-items:center;padding-top:3px;flex:none}',
+      '.colour-wells{position:relative;width:38px;height:38px;flex:none;box-shadow:var(--bevel-in);background:var(--face)}',
+      '.colour-wells .well{position:absolute;width:22px;height:22px;box-shadow:var(--bevel-thin-in)}',
+      '.colour-wells .well-fg{left:3px;top:3px;z-index:1}',
+      '.colour-wells .well-bg{right:3px;bottom:3px}',
+      '.tape-header{display:block;width:100%;height:86px;object-fit:cover;image-rendering:pixelated;box-shadow:var(--bevel-thin-in)}',
+      '.paint-canvas-wrap canvas{margin:0 auto}',
+      '.file-icon.is-hidden,.exp-details tr.is-hidden{opacity:.55}',
+      '.glaze-chip .chip-col{background-image:repeating-conic-gradient(rgba(255,255,255,.18) 0 25%,transparent 0 50%);background-size:3px 3px}'
+    ].join('\n');
+    document.head.appendChild(st);
+  })();
+
   function aboutApp(title, iconKey, lines) {
     var body = el('div');
     var head = el('div', 'dlg-head');
@@ -45,6 +96,7 @@
       var showTree = false;
       var sortKey = 'name', sortAsc = true;
       var selectedPath = null;
+      var showHidden = false;
 
       var bar = menubar([
         { label: 'File', items: function () {
@@ -86,6 +138,7 @@
           { label: 'Details', checked: view === 'details', act: function () { view = 'details'; render(); } },
           { sep: true },
           { label: 'Folder Tree', checked: showTree, act: function () { showTree = !showTree; render(); } },
+          { label: 'Show Hidden Files', checked: showHidden, act: function () { showHidden = !showHidden; render(); } },
           { sep: true },
           { label: 'Refresh', accel: 'F5', act: render }
         ]; } },
@@ -138,7 +191,7 @@
       client.appendChild(status);
 
       function announceCount() {
-        var n = FS.list(path).length;
+        var n = sortedNodes().length;
         Shell.announce(n + ' object(s) in ' + path);
       }
       function emptyBin() {
@@ -161,6 +214,7 @@
           ['Projects', FS.HOME + '\\Projects', 'folder'],
           ['Documents', FS.HOME + '\\Documents', 'folder'],
           ['Music', FS.HOME + '\\Music', 'music'],
+          ['Pictures', FS.HOME + '\\Pictures', 'image'],
           ['Recycle Bin', FS.BIN, 'bin']
         ];
         folders.forEach(function (f) {
@@ -173,7 +227,9 @@
         });
       }
       function sortedNodes() {
-        var nodes = FS.list(path).filter(function (n) { return !(n.meta && n.meta.hidden); });
+        var nodes = FS.list(path).filter(function (n) {
+          return showHidden || !(n.meta && n.meta.hidden);
+        });
         nodes.sort(function (a, b) {
           var r = 0;
           if (sortKey === 'name') r = a.name.localeCompare(b.name);
@@ -192,7 +248,9 @@
         updateStatus();
       }
       function updateStatus() {
-        var nodes = FS.list(path);
+        /* Count only what is shown (audit #32): hidden files are not
+           counted until View > Show Hidden Files reveals them. */
+        var nodes = sortedNodes();
         var node = selectedPath ? FS.stat(selectedPath) : null;
         status.children[0].textContent = node
           ? node.name + (node.type === 'file' ? '  ·  ' + fmtSize(node.size) : '')
@@ -231,7 +289,8 @@
         } else if (view === 'icons') {
           var grid = el('div', 'exp-icons');
           nodes.forEach(function (n) {
-            var b = el('button', 'file-icon' + (n.path === selectedPath ? ' is-sel' : ''));
+            var b = el('button', 'file-icon' + (n.path === selectedPath ? ' is-sel' : '') +
+              (n.meta && n.meta.hidden ? ' is-hidden' : ''));
             b.type = 'button';
             b.appendChild(icon(iconFor(n)));
             b.appendChild(el('span', 'fname', n.name));
@@ -257,7 +316,8 @@
           table.appendChild(thead);
           var tbody = el('tbody');
           nodes.forEach(function (n) {
-            var tr = el('tr', n.path === selectedPath ? 'is-sel' : '');
+            var tr = el('tr', (n.path === selectedPath ? 'is-sel' : '') +
+              (n.meta && n.meta.hidden ? ' is-hidden' : ''));
             tr.tabIndex = 0;
             var tdName = el('td');
             tdName.appendChild(icon(iconFor(n)));
@@ -445,12 +505,15 @@
         { label: 'File', items: [
           { label: 'Exit', act: function () { window.WM.requestClose(win); } }
         ] },
-        { label: 'Edit', items: [
+        { label: 'Edit', items: function () { return [
+          { label: 'Key Clicks', checked: !!(dos && dos.keyClicks()),
+            act: function () { if (dos) dos.setKeyClicks(!dos.keyClicks()); } },
+          { sep: true },
           { label: 'Mark', disabled: true },
           { label: 'Copy', disabled: true },
           { label: 'Paste', disabled: true },
           { label: 'Select All', disabled: true }
-        ] },
+        ]; } },
         helpMenu('JunoDOS', 'dos', [
           'The truth lives here. Type "help" for commands, "dir" to look ' +
           'around, "start tidepool" to launch a program.',
@@ -482,7 +545,7 @@
 
   /* ================= Pocket Tunes ================= */
   window.WM.registerApp({ id: 'pocket-tunes', title: 'Pocket Tunes', icon: '#i-music',
-    w: 420, h: 425, minW: 320, minH: 360,
+    w: 440, h: 500, minW: 330, minH: 420, busyMs: 300,
     mount: function (client, args, win) {
       var Tunes = window.Tunes;
       var bar = menubar([
@@ -495,53 +558,125 @@
           { label: 'Stop', act: function () { if (Tunes) Tunes.stop(); } },
           { sep: true },
           { label: 'Next Track', act: function () { if (Tunes) Tunes.next(); } },
-          { label: 'Previous Track', act: function () { if (Tunes) Tunes.prev(); } }
+          { label: 'Previous Track', act: function () { if (Tunes) Tunes.prev(); } },
+          { sep: true },
+          { label: 'Clear Step Mutes', act: function () { if (Tunes) Tunes.clearStepMutes(); } }
         ]; } },
         helpMenu('Pocket Tunes', 'music', [
-          'Three chiptune loops, composed as note tables and synthesised ' +
-          'live. No audio files were harmed, or used.',
-          ['Channels:', 'lead, bass, hat, arp — mute them below']
+          'Five chiptune loops, composed as note tables and synthesised ' +
+          'live: duty-cycle pulses, a stepped triangle bass, LFSR noise ' +
+          'hats. No audio files were harmed, or used.',
+          ['Channels:', 'lead, bass, hat, arp — mute them below'],
+          ['Tracker trick:', 'click a step cell to mute that step live']
         ])
       ]);
       client.appendChild(bar);
       var body = el('div', 'tunes-body');
+
+      /* --- LCD: pixel grid (C's contract CSS), scrolling title,
+             elapsed/total, click-to-seek progress, channel meters --- */
       var lcd = el('div', 'lcd');
-      var lcdTitle = el('div', 'lcd-title', 'Pocket Tunes ready');
+      lcd.setAttribute('role', 'button');
+      lcd.setAttribute('aria-label', 'Track position. Click to seek.');
+      var lcdTitle = el('div', 'lcd-title');
+      var lcdScroll = el('span', 'lcd-scroll', 'Pocket Tunes ready');
+      lcdTitle.appendChild(lcdScroll);
       var lcdMeta = el('div', 'lcd-meta');
       var lcdState = el('span', null, 'STOPPED');
       var lcdTime = el('span', null, '0:00 / 0:00');
       lcdMeta.appendChild(lcdState);
       lcdMeta.appendChild(lcdTime);
+      var progress = el('div', 'lcd-progress');
+      var progressFill = document.createElement('i');
+      progress.appendChild(progressFill);
+      var meters = el('div', 'lcd-meters');
+      var meterSegs = {};
+      ['lead', 'bass', 'hat', 'arp'].forEach(function (ch) {
+        var m = el('span', 'meter');
+        m.appendChild(el('b', null, ch.slice(0, 2).toUpperCase()));
+        var segs = el('span', 'segs');
+        meterSegs[ch] = [];
+        for (var i = 0; i < 6; i++) {
+          var seg = document.createElement('i');
+          segs.appendChild(seg);
+          meterSegs[ch].push(seg);
+        }
+        m.appendChild(segs);
+        meters.appendChild(m);
+      });
       lcd.appendChild(lcdTitle);
       lcd.appendChild(lcdMeta);
+      lcd.appendChild(progress);
+      lcd.appendChild(meters);
+      lcd.addEventListener('click', function (ev) {
+        if (!Tunes) return;
+        var r = lcd.getBoundingClientRect();
+        Tunes.seekFraction((ev.clientX - r.left) / r.width);
+      });
       body.appendChild(lcd);
 
-      var grid = el('div', 'step-grid');
-      grid.setAttribute('aria-hidden', 'true');
-      var cells = [];
-      for (var i = 0; i < 64; i++) {
-        var c = document.createElement('i');
-        if (i % 4 === 0) c.className = 'beat';
-        grid.appendChild(c);
-        cells.push(c);
-      }
+      /* --- Step grid: labelled rows, live step mutes (tracker feel) --- */
+      var CHAN_COLOURS = { lead: '#ffe08a', bass: '#7ac74f', hat: '#7fd4ff', arp: '#ff9ac4' };
+      var rows = {};
+      var grid = el('div', 'step-rows');
+      ['lead', 'bass', 'hat', 'arp'].forEach(function (ch) {
+        var row = el('div', 'step-row');
+        var label = el('span', 'row-label');
+        var dot = document.createElement('i');
+        dot.style.background = CHAN_COLOURS[ch];
+        label.appendChild(dot);
+        label.appendChild(document.createTextNode(ch));
+        row.appendChild(label);
+        rows[ch] = [];
+        for (var i = 0; i < 16; i++) {
+          (function (stepIdx) {
+            var c = el('button', 'step-cell' + (stepIdx % 4 === 0 ? ' beat' : ''));
+            c.type = 'button';
+            c.setAttribute('aria-label', ch + ' step ' + (stepIdx + 1) + '. Click to mute this step.');
+            c.addEventListener('click', function () {
+              if (!Tunes) return;
+              var muted = Tunes.toggleStep(ch, stepIdx);
+              c.classList.toggle('is-muted', muted);
+              window.Sound.play('tick');
+            });
+            row.appendChild(c);
+            rows[ch].push(c);
+          })(i);
+        }
+        grid.appendChild(row);
+      });
       body.appendChild(grid);
 
+      /* --- Transport: pixel glyphs, not emoji --- */
+      function glyphSvg(kind) {
+        var paths = {
+          prev: 'M4 4h2.5v12H4zM16 4v12L8 10z',
+          play: 'M6 3.5v13l10-6.5z',
+          pause: 'M5 4h3.5v12H5zM11.5 4H15v12h-3.5z',
+          stop: 'M5 5h10v10H5z',
+          next: 'M13.5 4H16v12h-2.5zM4 4v12l8-6z'
+        };
+        return '<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">' +
+          '<path d="' + paths[kind] + '" fill="#000"/></svg>';
+      }
       var transport = el('div', 'transport');
-      function tBtn(label, act) {
-        var b = el('button', 'jos-btn', label);
+      function tBtn(kind, label, act) {
+        var b = el('button', 'jos-btn');
         b.type = 'button';
+        b.innerHTML = glyphSvg(kind);
+        b.setAttribute('aria-label', label);
+        b.title = label;
         b.addEventListener('click', act);
         transport.appendChild(b);
         return b;
       }
-      tBtn('Prev', function () { if (Tunes) Tunes.prev(); }).setAttribute('aria-label', 'Previous track');
-      var playBtn = tBtn('Play', function () {
+      tBtn('prev', 'Previous track', function () { if (Tunes) Tunes.prev(); });
+      var playBtn = tBtn('play', 'Play', function () {
         if (!Tunes) return;
         if (Tunes.state().playing) Tunes.pause(); else Tunes.play();
       });
-      tBtn('Stop', function () { if (Tunes) Tunes.stop(); }).setAttribute('aria-label', 'Stop');
-      tBtn('Next', function () { if (Tunes) Tunes.next(); }).setAttribute('aria-label', 'Next track');
+      tBtn('stop', 'Stop', function () { if (Tunes) Tunes.stop(); });
+      tBtn('next', 'Next track', function () { if (Tunes) Tunes.next(); });
       var volLabel = el('label', null, 'Vol ');
       var vol = el('input', 'jos-range');
       vol.type = 'range'; vol.min = '0'; vol.max = '100';
@@ -555,6 +690,7 @@
 
       var chanRow = el('div', 'chan-row');
       chanRow.appendChild(el('span', null, 'Channels:'));
+      var chanBtns = {};
       ['lead', 'bass', 'hat', 'arp'].forEach(function (ch) {
         var b = el('button', 'chan-btn', ch);
         b.type = 'button';
@@ -566,6 +702,7 @@
           b.classList.toggle('is-muted', muted);
           b.setAttribute('aria-pressed', String(muted));
         });
+        chanBtns[ch] = b;
         chanRow.appendChild(b);
       });
       body.appendChild(chanRow);
@@ -573,41 +710,62 @@
       var list = el('div', 'track-list jos-sunken');
       body.appendChild(list);
       client.appendChild(body);
-      var status = statusbar(['3 tracks', 'synthesised live']);
+      var status = statusbar(['5 tracks', 'synthesised live']);
       client.appendChild(status);
 
-      var tracks = Tunes ? Tunes.tracks : [
-        { id: 'harbour-lights', name: 'Harbour Lights', bpm: 132 },
-        { id: 'night-bus', name: 'Night Bus', bpm: 104 },
-        { id: 'kiln-room', name: 'Kiln Room', bpm: 88 }
-      ];
+      var tracks = Tunes ? Tunes.tracks : [];
       function fmtTime(s) {
         s = Math.max(0, Math.floor(s || 0));
         return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2);
       }
       function renderList() {
         list.innerHTML = '';
-        var st = Tunes ? Tunes.state() : { trackId: tracks[0].id };
+        var st = Tunes ? Tunes.state() : { trackId: tracks[0] && tracks[0].id };
         tracks.forEach(function (t, idx) {
           var b = el('button', t.id === st.trackId ? 'is-current' : '');
           b.type = 'button';
           b.appendChild(el('span', null, (idx + 1) + '. ' + t.name));
-          b.appendChild(el('span', 'tmeta', t.bpm + ' bpm'));
+          b.appendChild(el('span', 'tmeta',
+            fmtTime(t.durationSec) + ' · ' + t.bpm + ' bpm'));
           b.addEventListener('click', function () { if (Tunes) Tunes.play(t.id); });
           list.appendChild(b);
         });
+        var note = el('div', null, 'note tables, not audio files — Juno');
+        note.style.cssText = 'padding:8px;color:#808080;font-style:italic';
+        list.appendChild(note);
+        status.children[0].textContent = tracks.length + ' tracks';
       }
       function sync() {
         if (!Tunes) return;
         var st = Tunes.state();
         var track = tracks.filter(function (t) { return t.id === st.trackId; })[0] || tracks[0];
-        lcdTitle.textContent = track.name;
-        lcdState.textContent = st.playing ? '▶ PLAYING' : 'STOPPED';
+        if (track) {
+          var title = track.name + '  ·  ' + track.bpm + ' bpm  ·  loop ' +
+            fmtTime(track.durationSec);
+          if (lcdScroll.textContent !== title) lcdScroll.textContent = title;
+          lcdTitle.classList.toggle('is-scrolling',
+            st.playing && lcdScroll.scrollWidth > lcdTitle.clientWidth + 4);
+        }
+        lcdState.textContent = st.playing ? 'PLAYING' : 'STOPPED';
         lcdTime.textContent = fmtTime(st.elapsedSec) + ' / ' + fmtTime(st.totalSec);
-        playBtn.textContent = st.playing ? 'Pause' : 'Play';
+        progressFill.style.width = (st.totalSec
+          ? Math.round(100 * st.elapsedSec / st.totalSec) : 0) + '%';
+        playBtn.innerHTML = glyphSvg(st.playing ? 'pause' : 'play');
+        playBtn.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
+        Object.keys(chanBtns).forEach(function (ch) {
+          var muted = Tunes.channelMuted(ch);
+          chanBtns[ch].classList.toggle('is-muted', muted);
+          chanBtns[ch].setAttribute('aria-pressed', String(muted));
+        });
+        ['lead', 'bass', 'hat', 'arp'].forEach(function (ch) {
+          rows[ch].forEach(function (c, i) {
+            c.classList.toggle('is-muted', Tunes.stepMuted(ch, i));
+          });
+        });
         renderList();
       }
       var unsubs = [];
+      var meterTimer = null;
       if (Tunes) {
         if (args.path) {
           var node = FS.stat(args.path);
@@ -615,18 +773,46 @@
         }
         unsubs.push(Tunes.onChange(sync));
         unsubs.push(Tunes.onStep(function (s) {
-          cells.forEach(function (c, i) {
-            c.classList.toggle('now', i === s.step);
-            c.classList.toggle('on', i === s.step);
+          var inBar = s.step % 16;
+          ['lead', 'bass', 'hat', 'arp'].forEach(function (ch) {
+            rows[ch].forEach(function (c, i) {
+              c.classList.toggle('now', i === inBar);
+              c.classList.toggle('has-note', i === inBar && !Tunes.stepMuted(ch, i) &&
+                !Tunes.channelMuted(ch));
+            });
           });
           var st = Tunes.state();
           lcdTime.textContent = fmtTime(st.elapsedSec) + ' / ' + fmtTime(st.totalSec);
+          progressFill.style.width = (st.totalSec
+            ? Math.round(100 * st.elapsedSec / st.totalSec) : 0) + '%';
         }));
+        /* Meters + elapsed tick at 10fps stepped, only while mounted. */
+        meterTimer = setInterval(function () {
+          if (!Tunes.state().playing) return;
+          var lv = Tunes.levels();
+          Object.keys(meterSegs).forEach(function (ch) {
+            var lit = Math.round((lv[ch] || 0) * 6);
+            meterSegs[ch].forEach(function (seg, i) {
+              seg.classList.toggle('on', i < lit);
+            });
+          });
+        }, 100);
       }
+      /* Space = play/pause while this window is focused. */
+      win.el.addEventListener('keydown', function (ev) {
+        if (ev.key === ' ' && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)) {
+          ev.preventDefault();
+          if (Tunes) { if (Tunes.state().playing) Tunes.pause(); else Tunes.play(); }
+        }
+      });
       renderList();
       sync();
-      return function () { unsubs.forEach(function (u) { if (u) u(); }); };
+      return function () {
+        unsubs.forEach(function (u) { if (u) u(); });
+        if (meterTimer) clearInterval(meterTimer);
+      };
     } });
+
 
   /* ================= Inbox / Compose ================= */
   var MAIL_KEY = 'junoos-mail-v2';
@@ -938,7 +1124,8 @@
         'for thumbs.']
     ] },
     { book: 'About', topics: [
-      ['About JunoOS', 'Juno Hart and JunoOS are fictional. The window manager, ' +
+      ['About JunoOS', 'JunoOS 95, still running Juno\'s desk in 2026.\n' +
+        'Juno Hart and JunoOS are fictional. The window manager, ' +
         'filesystem, terminal and programs are real. One hint, as promised: ' +
         'there is a file in Documents that Juno told you not to open.'],
       ['About Juno', 'Creative developer and interface designer, Hobart. Eight ' +
@@ -1005,9 +1192,16 @@
 
   /* ================= Display Properties / Control Panel ================= */
   var WALLPAPERS = [
-    ['teal', 'Juno Teal (none)'], ['dither', 'Dither'], ['tiles', 'Tiles'],
+    ['teal', 'Juno Teal (none)'], ['harbour', 'Derwent at Dusk'],
+    ['pasture', 'Pasture'], ['kunanyi', 'kunanyi Snow'],
+    ['dither', 'Dither'], ['tiles', 'Tiles'],
     ['waves', 'Harbour Dots'], ['stars', 'Starfield'], ['paper', 'Paper Grey']
   ];
+  var WALLPAPER_IMG = {
+    harbour: 'assets/img/wallpaper-harbour.png',
+    pasture: 'assets/img/wallpaper-pasture.png',
+    kunanyi: 'assets/img/wallpaper-kunanyi.png'
+  };
   var SCHEME_LIST = [
     ['navy', 'Juno Standard', '#000080'], ['maroon', 'Kiln Rust', '#800000'],
     ['forest', 'Derwent Forest', '#004000'], ['plum', 'Night Bus Plum', '#400040']
@@ -1036,8 +1230,15 @@
         var shellEl = el('div', 'monitor-shell');
         var screen = el('div', 'monitor-screen');
         var wpColors = { teal: '#008080', dither: '#007070', tiles: '#006a6a',
-          waves: '#005f6e', stars: '#000040', paper: '#bdbdbd' };
+          waves: '#005f6e', stars: '#000040', paper: '#bdbdbd',
+          harbour: '#06222e', pasture: '#1466c3', kunanyi: '#1466c3' };
         screen.style.background = wpColors[draft.wallpaper] || '#008080';
+        if (WALLPAPER_IMG[draft.wallpaper]) {
+          screen.style.backgroundImage = 'url("' + WALLPAPER_IMG[draft.wallpaper] + '")';
+          screen.style.backgroundSize = 'cover';
+          screen.style.backgroundPosition = 'center';
+          screen.style.imageRendering = 'pixelated';
+        }
         var mini = el('div', 'mini-win');
         var mt = el('div', 'mini-title', 'Untitled');
         var schemeColor = SCHEME_LIST.filter(function (s) { return s[0] === draft.scheme; })[0];
@@ -1059,8 +1260,19 @@
           opts.appendChild(el('p', null, 'Pattern:'));
           var list = el('div', 'jos-sunken disp-list');
           WALLPAPERS.forEach(function (w) {
-            var b = el('button', draft.wallpaper === w[0] ? 'is-sel' : '', w[1]);
+            var b = el('button', draft.wallpaper === w[0] ? 'is-sel' : '');
             b.type = 'button';
+            var sw = el('span', 'wp-swatch');
+            if (WALLPAPER_IMG[w[0]]) {
+              sw.style.backgroundImage = 'url("' + WALLPAPER_IMG[w[0]] + '")';
+              sw.style.backgroundSize = 'cover';
+              sw.style.backgroundPosition = 'center';
+            } else {
+              sw.style.background = { teal: '#008080', dither: '#007070', tiles: '#006a6a',
+                waves: '#005f6e', stars: '#000040', paper: '#bdbdbd' }[w[0]] || '#008080';
+            }
+            b.appendChild(sw);
+            b.appendChild(el('span', null, w[1]));
             b.addEventListener('click', function () { draft.wallpaper = w[0]; renderPage(); });
             list.appendChild(b);
           });
@@ -1320,45 +1532,101 @@
       function draw() {
         var ctx = canvas.getContext('2d');
         var W = canvas.width, H = canvas.height;
-        ctx.fillStyle = '#06222e'; ctx.fillRect(0, 0, W, H);
-        // sun / moon by date
-        ctx.fillStyle = '#f2e97c';
-        ctx.beginPath(); ctx.arc(W - 70, 52, 20, 0, Math.PI * 2); ctx.fill();
-        var pts = [];
-        for (var x = 0; x <= W; x += 4) {
-          var hour = (x / W) * 24;
-          var h = heightAt(hour);
-          pts.push([x, H - 60 - h * 95, hour, h]);
+        /* Print-preview poster (v3): Bayer-dithered sky/water bands,
+           plotted curve with markers, axes + ticks inside the frame. */
+        var L = 54, R = W - 26, T = 62, B = H - 44;
+        var BAYER = [[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]];
+        function ditherBand(y0, y1, cTop, cBot) {
+          for (var y = y0; y < y1; y += 2) {
+            var f = (y - y0) / Math.max(1, y1 - y0);
+            for (var x = 0; x < W; x += 2) {
+              var t = f + (BAYER[(y >> 1) % 4][(x >> 1) % 4] / 16 - 0.5) * 0.55;
+              t = Math.max(0, Math.min(1, t));
+              ctx.fillStyle = 'rgb(' +
+                Math.round(cTop[0] + (cBot[0] - cTop[0]) * t) + ',' +
+                Math.round(cTop[1] + (cBot[1] - cTop[1]) * t) + ',' +
+                Math.round(cTop[2] + (cBot[2] - cTop[2]) * t) + ')';
+              ctx.fillRect(x, y, 2, 2);
+            }
+          }
         }
-        var layers = [
-          ['rgba(20,102,195,.55)', 46], ['rgba(29,155,196,.6)', 26], ['rgba(127,212,255,.75)', 8]
-        ];
-        layers.forEach(function (layer) {
+        ditherBand(0, Math.round(H * 0.52), [6, 24, 62], [20, 102, 165]);
+        ditherBand(Math.round(H * 0.52), H, [13, 74, 110], [6, 34, 46]);
+        /* sun disc with dithered halo */
+        ctx.fillStyle = '#f2e97c';
+        ctx.beginPath(); ctx.arc(W - 86, 58, 19, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(242,233,124,.5)';
+        for (var hx = W - 118; hx < W - 54; hx += 4) {
+          for (var hy = 26; hy < 90; hy += 4) {
+            var dd = Math.hypot(hx - (W - 86), hy - 58);
+            if (dd > 20 && dd < 32 && ((hx + hy) % 8 === 0)) ctx.fillRect(hx, hy, 3, 3);
+          }
+        }
+        var pts = [];
+        for (var x = 0; x <= 96; x++) {
+          var hour = (x / 96) * 24;
+          var h = heightAt(hour);
+          pts.push([L + (x / 96) * (R - L), B - ((h - 0.1) / 2.2) * (B - T), hour, h]);
+        }
+        /* grid + axes */
+        ctx.strokeStyle = 'rgba(191,233,255,.28)'; ctx.lineWidth = 1;
+        ctx.fillStyle = '#bfe9ff';
+        ctx.font = '12px "IBM Plex Mono", monospace';
+        [0, 0.5, 1.0, 1.5, 2.0].forEach(function (m) {
+          var y = B - ((m - 0.1) / 2.2) * (B - T);
+          if (y < T - 4 || y > B) return;
+          ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
+          ctx.fillText(m.toFixed(1), 14, y + 4);
+        });
+        ctx.fillText('m', 14, T - 8);
+        [0, 3, 6, 9, 12, 15, 18, 21, 24].forEach(function (hr) {
+          var gx = L + (hr / 24) * (R - L);
+          ctx.strokeStyle = 'rgba(191,233,255,.16)';
+          ctx.beginPath(); ctx.moveTo(gx, T); ctx.lineTo(gx, B); ctx.stroke();
+          ctx.fillStyle = '#bfe9ff';
+          ctx.fillRect(gx - 1, B, 2, 6);
+          var label = ('0' + hr).slice(-2) + ':00';
+          ctx.fillText(label, Math.min(Math.max(gx - 16, L - 4), R - 34), B + 20);
+        });
+        ctx.strokeStyle = '#bfe9ff'; ctx.lineWidth = 2;
+        ctx.strokeRect(L, T, R - L, B - T);
+        /* layered water under the curve, stepped offsets */
+        [['rgba(20,102,195,.45)', 34], ['rgba(29,155,196,.5)', 18],
+         ['rgba(127,212,255,.55)', 6]].forEach(function (layer) {
           ctx.fillStyle = layer[0];
           ctx.beginPath();
-          ctx.moveTo(0, H);
-          pts.forEach(function (p) { ctx.lineTo(p[0], p[1] + layer[1]); });
-          ctx.lineTo(W, H);
+          ctx.moveTo(L, B);
+          pts.forEach(function (p) { ctx.lineTo(p[0], Math.min(B, p[1] + layer[1])); });
+          ctx.lineTo(R, B);
           ctx.closePath(); ctx.fill();
         });
-        ctx.strokeStyle = '#bfe9ff'; ctx.lineWidth = 3;
+        /* plotted curve with square markers every hour */
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
         ctx.beginPath();
         pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
         ctx.stroke();
-        // hour ticks
-        ctx.fillStyle = '#bfe9ff';
-        ctx.font = '13px "IBM Plex Mono", monospace';
-        [0, 6, 12, 18, 24].forEach(function (hr) {
-          var x = (hr / 24) * W;
-          ctx.fillRect(x, H - 34, 2, 8);
-          ctx.fillText(('0' + hr).slice(-2) + ':00', Math.min(x + 3, W - 44), H - 14);
+        ctx.fillStyle = '#06222e';
+        pts.forEach(function (p, i) {
+          if (i % 4 === 0) ctx.fillRect(p[0] - 2.5, p[1] - 2.5, 5, 5);
         });
-        // extremes
+        ctx.fillStyle = '#ffffff';
+        pts.forEach(function (p, i) {
+          if (i % 4 === 0) ctx.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3);
+        });
+        /* poster title block, inside the frame */
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 17px "Libre Franklin", Arimo, sans-serif';
+        ctx.fillText(beach.toUpperCase(), L + 2, 30);
+        ctx.font = '12px "IBM Plex Mono", monospace';
+        ctx.fillStyle = '#bfe9ff';
+        ctx.fillText(day + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][month - 1] +
+          '  ·  harmonic model M2 S2 K1 O1', L + 2, 48);
         var hi = pts[0], lo = pts[0];
         pts.forEach(function (p) { if (p[3] > hi[3]) hi = p; if (p[3] < lo[3]) lo = p; });
-        [[hi, '#ffe08a'], [lo, '#ffffff']].forEach(function (pair) {
+        [[hi, '#ffe08a', 'HIGH'], [lo, '#ffffff', 'LOW']].forEach(function (pair) {
           ctx.fillStyle = pair[1];
           ctx.beginPath(); ctx.arc(pair[0][0], pair[0][1], 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#06222e'; ctx.lineWidth = 1.5; ctx.stroke();
         });
         function fmtHour(h) {
           var hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
@@ -1507,55 +1775,81 @@
       function glazeColor(name) {
         return GLAZES.filter(function (g) { return g[0] === name; })[0][1];
       }
+      /* Generated vessel cut-out, dithered to 256 colours at build time
+         (tools/dither.py). Glazes composite as tinted overlays clipped
+         by the vessel alpha: base everywhere, dip below a wavy glaze
+         line with drip edge, rim across the neck. */
+      var vesselImg = new Image();
+      var vesselReady = false;
+      vesselImg.onload = function () { vesselReady = true; drawVessel(); };
+      vesselImg.src = 'assets/img/kiln-vessel.png';
+      var tintCache = {};
+      function tintedVessel(colour) {
+        if (tintCache[colour]) return tintCache[colour];
+        var c = document.createElement('canvas');
+        c.width = 300; c.height = 300;
+        var x = c.getContext('2d');
+        x.drawImage(vesselImg, 52, 38, 280, 332, 16, 2, 268, 294);
+        x.globalCompositeOperation = 'multiply';
+        x.fillStyle = colour;
+        x.fillRect(0, 0, 300, 300);
+        x.globalCompositeOperation = 'destination-in';
+        x.drawImage(vesselImg, 52, 38, 280, 332, 16, 2, 268, 294);
+        tintCache[colour] = c;
+        return c;
+      }
       function drawVessel() {
         var ctx = canvas.getContext('2d');
+        /* studio shelf backdrop: warm paper, dither speckle, shelf line */
         ctx.fillStyle = '#efe3d3';
         ctx.fillRect(0, 0, 300, 300);
-        function vesselPath() {
-          ctx.beginPath();
-          ctx.moveTo(105, 52);
-          ctx.lineTo(195, 52);
-          ctx.bezierCurveTo(192, 84, 232, 104, 234, 160);
-          ctx.bezierCurveTo(236, 224, 196, 258, 150, 258);
-          ctx.bezierCurveTo(104, 258, 64, 224, 66, 160);
-          ctx.bezierCurveTo(68, 104, 108, 84, 105, 52);
-          ctx.closePath();
+        ctx.fillStyle = 'rgba(138,59,18,.14)';
+        for (var sy = 0; sy < 300; sy += 4) {
+          for (var sx = (sy % 8); sx < 300; sx += 8) ctx.fillRect(sx, sy, 2, 2);
         }
-        vesselPath();
-        ctx.fillStyle = glazeColor(layers.base);
-        ctx.fill();
+        ctx.fillStyle = 'rgba(38,32,25,.18)';
+        ctx.beginPath(); ctx.ellipse(150, 292, 92, 7, 0, 0, Math.PI * 2); ctx.fill();
+        if (!vesselReady) {
+          ctx.fillStyle = '#8a3b12';
+          ctx.font = '14px "IBM Plex Mono", monospace';
+          ctx.fillText('loading vessel…', 88, 150);
+          return;
+        }
+        /* base glaze */
+        ctx.drawImage(tintedVessel(glazeColor(layers.base)), 0, 0);
+        /* dip glaze below wavy line with drips */
         ctx.save();
-        vesselPath();
+        ctx.beginPath();
+        ctx.moveTo(0, 138);
+        for (var x = 0; x <= 300; x += 10) {
+          var drip = (x % 50 === 0) ? 11 : (x % 30 === 0 ? 5 : 0);
+          ctx.lineTo(x, 138 + Math.sin(x / 24) * 4 + drip);
+        }
+        ctx.lineTo(300, 300); ctx.lineTo(0, 300); ctx.closePath();
         ctx.clip();
-        // dip layer with a wavy glaze line
-        ctx.fillStyle = glazeColor(layers.dip);
-        ctx.globalAlpha = 0.92;
-        ctx.beginPath();
-        ctx.moveTo(50, 118);
-        for (var x = 50; x <= 250; x += 10) {
-          ctx.lineTo(x, 118 + Math.sin(x / 22) * 7 + (x % 40 === 0 ? 16 : 0));
-        }
-        ctx.lineTo(250, 300); ctx.lineTo(50, 300); ctx.closePath();
-        ctx.fill();
-        // rim
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = glazeColor(layers.rim);
-        ctx.fillRect(50, 40, 200, 26);
-        // speckle
-        ctx.fillStyle = 'rgba(43,22,8,.35)';
-        for (var i = 0; i < 130; i++) {
-          ctx.fillRect(66 + Math.random() * 168, 60 + Math.random() * 190, 2, 2);
-        }
-        // highlight
-        ctx.fillStyle = 'rgba(255,255,255,.35)';
-        ctx.beginPath();
-        ctx.ellipse(102, 150, 13, 62, 0.18, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = 0.94;
+        ctx.drawImage(tintedVessel(glazeColor(layers.dip)), 0, 0);
         ctx.restore();
-        vesselPath();
-        ctx.strokeStyle = '#262019'; ctx.lineWidth = 3; ctx.stroke();
+        /* rim glaze across the neck */
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 0, 300, 64); ctx.clip();
+        ctx.drawImage(tintedVessel(glazeColor(layers.rim)), 0, 0);
+        ctx.restore();
+        /* speckle in the dip, seeded so it does not swim between renders */
+        ctx.fillStyle = 'rgba(43,22,8,.32)';
+        var seed = 42;
+        for (var i = 0; i < 150; i++) {
+          seed = (seed * 16807) % 2147483647;
+          var px = 58 + (seed % 184);
+          seed = (seed * 16807) % 2147483647;
+          var py = 96 + (seed % 188);
+          ctx.fillRect(px, py, 2, 2);
+        }
+        /* shelf */
         ctx.fillStyle = '#262019';
-        ctx.fillRect(46, 262, 208, 5);
+        ctx.fillRect(34, 293, 232, 5);
+        ctx.fillStyle = 'rgba(255,255,255,.25)';
+        ctx.fillRect(34, 293, 232, 1);
       }
       function render() {
         drawVessel();
@@ -1565,7 +1859,10 @@
           b.classList.toggle('is-sel', layers[activeLayer] === b.dataset.glaze);
         });
         layerRow.querySelectorAll('[data-layer]').forEach(function (b) {
-          b.classList.toggle('is-muted', b.dataset.layer !== activeLayer);
+          var on = b.dataset.layer === activeLayer;
+          b.classList.toggle('is-pressed', on);
+          b.classList.remove('is-muted');
+          b.setAttribute('aria-pressed', String(on));
         });
         renderShelf();
       }
@@ -1617,6 +1914,10 @@
       ]);
       client.appendChild(bar);
       var body = el('div', 'app-pad');
+      var tapeImg = el('img', 'tape-header');
+      tapeImg.src = 'assets/img/tape-header.png';
+      tapeImg.alt = 'Tape 1147 — Regatta dawn show, 1994';
+      body.appendChild(tapeImg);
       var headRow = el('div', 'ctl-row');
       headRow.appendChild(el('strong', null, 'Tape 1147 — Regatta dawn show, 1994'));
       var timeLabel = el('span', null, '0:00 / 0:48');
@@ -1682,12 +1983,28 @@
         });
         ctx.fillStyle = '#262019';
         ctx.fillRect(0, H / 2 - 1, W, 2);
+        /* ruler ticks every 4s with time labels */
+        ctx.font = '11px "IBM Plex Mono", monospace';
+        for (var rt = 0; rt <= DURATION; rt += 4) {
+          var rx = (rt / DURATION) * W;
+          ctx.fillStyle = '#8a3b12';
+          ctx.fillRect(rx, H - 14, 1, 8);
+          ctx.fillText(fmt(rt), Math.min(rx + 2, W - 30), H - 16);
+        }
         var x = (pos / DURATION) * W;
         ctx.fillStyle = '#000080';
         ctx.fillRect(x - 1, 4, 3, H - 8);
         ctx.beginPath();
         ctx.moveTo(x - 7, 0); ctx.lineTo(x + 7, 0); ctx.lineTo(x, 10);
         ctx.closePath(); ctx.fill();
+        /* playhead time flag */
+        ctx.fillStyle = '#000080';
+        var flag = fmt(pos);
+        var fw = ctx.measureText(flag).width + 10;
+        var fx = Math.max(0, Math.min(W - fw, x - fw / 2));
+        ctx.fillRect(fx, 12, fw, 16);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(flag, fx + 5, 24);
         timeLabel.textContent = fmt(pos) + ' / ' + fmt(DURATION);
         transcript.querySelectorAll('p').forEach(function (p, i) {
           var start = LINES[i][0];
@@ -1851,36 +2168,85 @@
       function drawMap(progress) {
         var ctx = canvas.getContext('2d');
         var W = canvas.width, H = canvas.height;
-        ctx.fillStyle = '#dcecf5'; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = 'rgba(255,255,255,.8)';
-        [[90, 40], [300, 26], [520, 48], [620, 30]].forEach(function (c) {
+        /* Dithered nautical chart (v3): parchment sea, rhumb lines,
+           coastlines, compass rose — a chart Juno would pin up. */
+        ctx.fillStyle = '#e8dcc0'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = 'rgba(20,102,195,.16)';
+        for (var gy = 0; gy < H; gy += 4) {
+          for (var gx = (gy % 8); gx < W; gx += 8) ctx.fillRect(gx, gy, 2, 2);
+        }
+        /* rhumb lines from compass rose */
+        var roseX = W - 92, roseY = H - 58;
+        ctx.strokeStyle = 'rgba(138,59,18,.35)'; ctx.lineWidth = 1;
+        for (var a = 0; a < 16; a++) {
+          var ang = a * Math.PI / 8;
           ctx.beginPath();
-          ctx.ellipse(c[0], c[1], 42, 13, 0, 0, Math.PI * 2);
-          ctx.ellipse(c[0] + 26, c[1] + 4, 30, 10, 0, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        ctx.strokeStyle = '#33505e'; ctx.lineWidth = 3;
-        ctx.setLineDash([2, 10]); ctx.lineCap = 'round';
+          ctx.moveTo(roseX, roseY);
+          ctx.lineTo(roseX + Math.cos(ang) * W, roseY + Math.sin(ang) * W);
+          ctx.stroke();
+        }
+        /* coastlines: Tasmania-ish blob bottom-left, far shore top-right */
+        function coast(points, fill) {
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = '#33505e'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          points.forEach(function (p, i) {
+            if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+          });
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        coast([[0, H], [0, 128], [38, 118], [62, 132], [96, 122], [128, 140],
+               [150, 162], [132, H]], '#d8c49a');
+        coast([[W, 0], [W - 150, 0], [W - 128, 26], [W - 92, 18], [W - 64, 40],
+               [W - 30, 34], [W, 52]], '#d8c49a');
+        ctx.fillStyle = '#33505e';
+        ctx.font = 'italic 12px Georgia, serif';
+        ctx.fillText('Derwent R.', 18, H - 52);
+        ctx.fillText('far shore', W - 150, 66);
+        /* compass rose */
+        ctx.strokeStyle = '#262019'; ctx.fillStyle = '#262019'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(roseX, roseY, 26, 0, Math.PI * 2); ctx.stroke();
+        for (var k = 0; k < 4; k++) {
+          var ka = k * Math.PI / 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.moveTo(roseX + Math.cos(ka) * 30, roseY + Math.sin(ka) * 30);
+          ctx.lineTo(roseX + Math.cos(ka + 0.32) * 9, roseY + Math.sin(ka + 0.32) * 9);
+          ctx.lineTo(roseX + Math.cos(ka - 0.32) * 9, roseY + Math.sin(ka - 0.32) * 9);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.font = '700 13px Georgia, serif';
+        ctx.fillText('N', roseX - 4, roseY - 34);
+        /* dotted route Hobart -> destination */
+        var sx = 74, sy = H - 44, ex = W - 70, ey = 44;
+        ctx.strokeStyle = '#8a3b12'; ctx.lineWidth = 2.5;
+        ctx.setLineDash([1, 9]); ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(36, H - 36);
-        ctx.bezierCurveTo(180, 20, 300, H - 16, 430, 78);
-        ctx.bezierCurveTo(520, 16, 590, 92, W - 44, 52);
+        ctx.moveTo(sx, sy);
+        ctx.bezierCurveTo(200, 30, 330, H - 30, 450, 74);
+        ctx.bezierCurveTo(520, 24, 580, 80, ex, ey);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = '#c2501e';
-        ctx.beginPath(); ctx.arc(36, H - 36, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#1a7a3c';
-        ctx.beginPath(); ctx.arc(W - 44, 52, 7, 0, Math.PI * 2); ctx.fill();
+        /* ports */
+        [[sx, sy, '#c00000'], [ex, ey, '#1a7a3c']].forEach(function (p) {
+          ctx.fillStyle = p[2];
+          ctx.beginPath(); ctx.arc(p[0], p[1], 6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#262019'; ctx.lineWidth = 1.5; ctx.stroke();
+        });
         ctx.fillStyle = '#16202b';
-        ctx.font = 'bold 14px Arimo, sans-serif';
-        ctx.fillText('You', 24, H - 12);
+        ctx.font = '700 14px Arimo, sans-serif';
+        ctx.fillText('Hobart (you)', sx - 34, sy + 24);
         var dest = townSel.value;
-        ctx.fillText(dest, W - 44 - ctx.measureText(dest).width / 2, 34);
+        var dw = ctx.measureText(dest).width;
+        ctx.fillText(dest, Math.min(ex - dw / 2, W - dw - 8), ey - 14);
+        /* chart title */
+        ctx.font = '700 13px "Libre Franklin", Arimo, sans-serif';
+        ctx.fillStyle = '#33505e';
+        ctx.fillText('PAPERPLANE POST — CHART No. 7', 14, 22);
         if (progress != null && progress < 1) {
-          // point along a rough approximation of the path
-          var t = progress;
-          var x = 36 + (W - 80) * t;
-          var y = (H - 36) - Math.sin(t * Math.PI * 1.15) * (H - 90) - t * 40;
+          /* stepped 12fps flight along the route */
+          var t = Math.floor(progress * 32) / 32;
+          var x = sx + (ex - sx) * t;
+          var y = sy + (ey - sy) * t - Math.sin(t * Math.PI) * 58;
           var rect = canvas.getBoundingClientRect();
           var wrapRect = flightWrap.getBoundingClientRect();
           flyer.style.display = '';
@@ -1968,7 +2334,27 @@
       var head = el('div', 'mine-head');
       head.style.width = '100%';
       var mineLed = el('span', 'led', '010');
-      var face = el('button', 'face-btn', '☺');
+      var face = el('button', 'face-btn');
+      function setFace(state) {
+        /* Pixel smiley, drawn on a 16px grid: smile / ohh / dead / win. */
+        var eyes = {
+          smile: '<rect x="4" y="5" width="2" height="3"/><rect x="10" y="5" width="2" height="3"/>',
+          ohh: '<rect x="4" y="5" width="2" height="2"/><rect x="10" y="5" width="2" height="2"/>',
+          dead: '<path d="M4 5l2 2M6 5L4 7M10 5l2 2M12 5l-2 2" stroke="#000" stroke-width="1.4"/>',
+          win: '<rect x="3" y="5" width="10" height="3"/>'
+        };
+        var mouth = {
+          smile: '<path d="M4 10h2v2h4v-2h2" fill="none" stroke="#000" stroke-width="1.6"/>',
+          ohh: '<rect x="7" y="10" width="2" height="3"/>',
+          dead: '<path d="M5 12h6" stroke="#000" stroke-width="1.6"/>',
+          win: '<path d="M4 10h8v2H6v-1H4z"/>'
+        };
+        face.innerHTML = '<svg width="24" height="24" viewBox="0 0 16 16" aria-hidden="true">' +
+          '<circle cx="8" cy="8" r="7" fill="#f2c230" stroke="#000"/>' +
+          '<g fill="#000">' + eyes[state] + mouth[state] + '</g></svg>';
+        face.dataset.state = state;
+      }
+      setFace('smile');
       face.type = 'button';
       face.setAttribute('aria-label', 'New game');
       face.addEventListener('click', reset);
@@ -1979,7 +2365,7 @@
       body.appendChild(head);
       var grid = el('div', 'mine-grid');
       body.appendChild(grid);
-      var note = el('p', 'caption-line', 'Left-click to dig. Right-click to flag.');
+      var note = el('p', 'caption-line', '');
       body.appendChild(note);
       client.appendChild(body);
       var status = statusbar(['Beginner: 9 × 9, 10 mines', 'good luck']);
@@ -2001,9 +2387,9 @@
         cells = new Array(COLS * ROWS).fill(0);
         revealed = new Array(COLS * ROWS).fill(false);
         flagged = new Array(COLS * ROWS).fill(false);
-        face.textContent = '☺';
+        setFace('smile');
         timeLed.textContent = '000';
-        note.textContent = 'Left-click to dig. Right-click to flag.';
+        note.textContent = '';
         status.children[0].textContent = (COLS === 9 ? 'Beginner' : 'Intermediate') +
           ': ' + COLS + ' × ' + ROWS + ', ' + MINES + ' mines';
         render();
@@ -2033,7 +2419,7 @@
         if (cleared === COLS * ROWS - MINES) {
           over = true;
           clearInterval(timer);
-          face.textContent = '☻';
+          setFace('win');
           note.textContent = 'Field cleared in ' + seconds + ' seconds. Juno is impressed.';
           window.Sound.play('open');
           status.children[1].textContent = 'you win';
@@ -2053,7 +2439,7 @@
           over = true;
           clearInterval(timer);
           revealed[i] = true;
-          face.textContent = '☹';
+          setFace('dead');
           note.textContent = 'Boom. The field wins this one. Press the face to try again.';
           window.Sound.play('error');
           render(i);
@@ -2088,6 +2474,8 @@
           } else if (over && value === -1) {
             b.textContent = '✸';
           }
+          b.addEventListener('pointerdown', function () { if (!over) setFace('ohh'); });
+          b.addEventListener('pointerup', function () { if (!over) setFace('smile'); });
           b.addEventListener('click', function () { dig(i); });
           b.addEventListener('contextmenu', function (ev) {
             ev.preventDefault();
@@ -2106,7 +2494,7 @@
   window.WM.registerApp({ id: 'paint', title: 'Paint', icon: '#i-paint',
     w: 640, h: 520, minW: 420, minH: 400,
     mount: function (client, args, win) {
-      var tool = 'pencil', color = '#000000', drawing = false, last = null;
+      var tool = 'pencil', color = '#000000', bgColor = '#ffffff', drawing = false, last = null, shapeStart = null, snapshot = null;
       var bar = menubar([
         { label: 'File', items: [
           { label: 'New', act: clearCanvas },
@@ -2127,19 +2515,36 @@
       client.appendChild(bar);
       var main = el('div', 'paint-main');
       var tools = el('div', 'paint-tools');
-      [['pencil', 'Pencil'], ['brush', 'Brush'], ['eraser', 'Eraser'], ['fill', 'Fill']]
+      var TOOL_GLYPHS = {
+        pencil: '<path d="M4 16l1-4L15 2l3 3L8 15z" fill="#f2c230" stroke="#000"/><path d="M4 16l2.5-.6L5 13z" fill="#000"/>',
+        brush: '<path d="M13 2l5 5-7 7H6v-5z" fill="#c0c0c0" stroke="#000"/><path d="M6 11c-2 1-3 4-3 7 3 0 6-1 7-3z" fill="#1466c3" stroke="#000"/>',
+        eraser: '<path d="M4 14L12 5l6 6-4 4H7z" fill="#ff9ac4" stroke="#000"/><path d="M4 14l3 1h7" fill="none" stroke="#000"/>',
+        fill: '<path d="M5 8l7-5 6 6-7 5z" fill="#c0c0c0" stroke="#000"/><path d="M11 14c2 2 2 4 0 5-2-1-2-3 0-5z" fill="#1466c3"/>',
+        line: '<path d="M3 17L17 3" stroke="#000" stroke-width="2"/>',
+        rect: '<rect x="3" y="5" width="14" height="10" fill="none" stroke="#000" stroke-width="2"/>',
+        ellipse: '<ellipse cx="10" cy="10" rx="8" ry="6" fill="none" stroke="#000" stroke-width="2"/>',
+        picker: '<path d="M12 3l5 5-8 8H4v-5z" fill="#fff" stroke="#000"/><path d="M4 16l-1 3 3-1z" fill="#c00000"/>'
+      };
+      var toolGrid = el('div', 'tool-grid');
+      [['pencil', 'Pencil'], ['brush', 'Brush'], ['eraser', 'Eraser'], ['fill', 'Fill'],
+       ['line', 'Line'], ['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['picker', 'Pick Colour']]
         .forEach(function (t) {
-          var b = el('button', 'jos-toolbtn' + (tool === t[0] ? ' is-pressed' : ''), t[1]);
+          var b = el('button', 'jos-toolbtn' + (tool === t[0] ? ' is-pressed' : ''));
           b.type = 'button';
           b.dataset.tool = t[0];
+          b.title = t[1];
+          b.setAttribute('aria-label', t[1]);
+          b.innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' +
+            TOOL_GLYPHS[t[0]] + '</svg>';
           b.addEventListener('click', function () {
             tool = t[0];
             tools.querySelectorAll('button').forEach(function (o) {
               o.classList.toggle('is-pressed', o.dataset.tool === tool);
             });
           });
-          tools.appendChild(b);
+          toolGrid.appendChild(b);
         });
+      tools.appendChild(toolGrid);
       main.appendChild(tools);
       var wrap = el('div', 'paint-canvas-wrap');
       var canvas = document.createElement('canvas');
@@ -2160,12 +2565,29 @@
         b.setAttribute('aria-label', 'Colour ' + c);
         b.addEventListener('click', function () {
           color = c;
+          wellFg.style.background = c;
           palette.querySelectorAll('button').forEach(function (o) { o.classList.remove('is-sel'); });
           b.classList.add('is-sel');
         });
+        b.addEventListener('contextmenu', function (ev) {
+          ev.preventDefault();
+          bgColor = c;
+          wellBg.style.background = c;
+        });
         palette.appendChild(b);
       });
-      client.appendChild(palette);
+      var paletteWrap = el('div', 'palette-wrap');
+      var wells = el('div', 'colour-wells');
+      wells.title = 'Foreground / background. Right-click a colour for background.';
+      var wellFg = el('span', 'well well-fg');
+      var wellBg = el('span', 'well well-bg');
+      wellFg.style.background = color;
+      wellBg.style.background = bgColor;
+      wells.appendChild(wellBg);
+      wells.appendChild(wellFg);
+      paletteWrap.appendChild(wells);
+      paletteWrap.appendChild(palette);
+      client.appendChild(paletteWrap);
       var status = statusbar(['For Help, click Help Topics on the Help Menu.', '560 × 360']);
       client.appendChild(status);
       var ctx = canvas.getContext('2d');
@@ -2174,25 +2596,41 @@
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       clearCanvas();
-      // Juno left a doodle: a paper plane and a wave
-      ctx.strokeStyle = '#1466c3'; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(40, 300);
-      ctx.bezierCurveTo(140, 250, 220, 330, 320, 285);
-      ctx.bezierCurveTo(400, 250, 470, 310, 530, 280);
-      ctx.stroke();
-      ctx.strokeStyle = '#33505e'; ctx.lineWidth = 2; ctx.setLineDash([2, 7]);
-      ctx.beginPath();
-      ctx.moveTo(70, 210);
-      ctx.bezierCurveTo(200, 130, 320, 220, 428, 96);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.strokeStyle = '#000000'; ctx.lineWidth = 2;
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(468, 66); ctx.lineTo(412, 92); ctx.lineTo(438, 98);
-      ctx.lineTo(444, 118); ctx.lineTo(454, 102); ctx.lineTo(474, 110);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+      (function loadCanvasArt() {
+        var src = 'assets/img/paint-harbour.png';
+        if (args.path) {
+          var node = FS.stat(args.path);
+          if (node && node.meta && node.meta.img) src = node.meta.img;
+          if (node) window.WM.setTitle(win, 'Paint — ' + node.name);
+        }
+        var img = new Image();
+        img.onload = function () {
+          /* Cover-fit the dithered file; leave a white margin Juno
+             has not painted over yet — half-finished, on purpose. */
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, 24, 18, 512, 308);
+          ctx.strokeStyle = '#808080'; ctx.lineWidth = 1;
+          ctx.strokeRect(24.5, 18.5, 512, 308);
+          /* her pencil marks over the print */
+          ctx.strokeStyle = '#1466c3'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(40, 332);
+          ctx.bezierCurveTo(150, 300, 240, 350, 340, 322);
+          ctx.bezierCurveTo(420, 300, 480, 338, 532, 318);
+          ctx.stroke();
+          ctx.strokeStyle = '#c00000'; ctx.lineWidth = 2;
+          ctx.setLineDash([2, 7]);
+          ctx.beginPath();
+          ctx.moveTo(90, 250);
+          ctx.bezierCurveTo(220, 150, 340, 230, 452, 96);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          status.children[0].textContent = args.path
+            ? 'Opened from Pictures. Paint away.'
+            : 'harbour-study.bmp — half-finished, like everything good.';
+        };
+        img.src = src;
+      })();
       function savePng() {
         var a = document.createElement('a');
         a.download = 'untitled-paint.png';
@@ -2238,18 +2676,54 @@
       canvas.addEventListener('pointerdown', function (ev) {
         var p = posOf(ev);
         if (tool === 'fill') { floodFill(p.x, p.y); return; }
+        if (tool === 'picker') {
+          var px = ctx.getImageData(Math.floor(p.x), Math.floor(p.y), 1, 1).data;
+          color = '#' + [px[0], px[1], px[2]].map(function (v) {
+            return ('0' + v.toString(16)).slice(-2);
+          }).join('');
+          wellFg.style.background = color;
+          status.children[0].textContent = 'Picked ' + color;
+          return;
+        }
         drawing = true;
         last = p;
-        drawTo(p);
+        if (tool === 'line' || tool === 'rect' || tool === 'ellipse') {
+          shapeStart = p;
+          snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        } else {
+          drawTo(p);
+        }
       });
       canvas.addEventListener('pointermove', function (ev) {
         var p = posOf(ev);
-        status.children[1].textContent = Math.round(p.x) + ', ' + Math.round(p.y);
-        if (drawing) drawTo(p);
+        status.children[1].textContent = Math.round(p.x) + ', ' + Math.round(p.y) +
+          '  ·  560 × 360';
+        if (!drawing) return;
+        if (shapeStart && snapshot) {
+          ctx.putImageData(snapshot, 0, 0);
+          ctx.strokeStyle = color; ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (tool === 'line') {
+            ctx.moveTo(shapeStart.x, shapeStart.y);
+            ctx.lineTo(p.x, p.y);
+          } else if (tool === 'rect') {
+            ctx.rect(Math.min(shapeStart.x, p.x), Math.min(shapeStart.y, p.y),
+              Math.abs(p.x - shapeStart.x), Math.abs(p.y - shapeStart.y));
+          } else {
+            ctx.ellipse((shapeStart.x + p.x) / 2, (shapeStart.y + p.y) / 2,
+              Math.abs(p.x - shapeStart.x) / 2, Math.abs(p.y - shapeStart.y) / 2,
+              0, 0, Math.PI * 2);
+          }
+          ctx.stroke();
+        } else {
+          drawTo(p);
+        }
       });
-      document.addEventListener('pointerup', function () { drawing = false; last = null; });
+      document.addEventListener('pointerup', function () {
+        drawing = false; last = null; shapeStart = null; snapshot = null;
+      });
       function drawTo(p) {
-        ctx.strokeStyle = tool === 'eraser' ? '#ffffff' : color;
+        ctx.strokeStyle = tool === 'eraser' ? bgColor : color;
         ctx.lineWidth = tool === 'brush' ? 7 : tool === 'eraser' ? 14 : 2;
         ctx.lineCap = 'round';
         ctx.beginPath();

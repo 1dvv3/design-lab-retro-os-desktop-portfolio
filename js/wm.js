@@ -55,6 +55,7 @@
     isCEFn = opts.isCE || null;
     if (opts.onEvent) on(opts.onEvent);
     loadGeometry();
+    installHardLayer();
     desktopEl.classList.toggle('jos-ce', isCE());
     document.addEventListener('keydown', onKeyDown, true);
     document.addEventListener('keyup', onKeyUp, true);
@@ -97,6 +98,7 @@
       focusWin(existing, args.focus !== false);
       return existing;
     }
+    busyCursor(def.busyMs || 220);
     var win = createWindow(def, args);
     windows.push(win);
     desktopEl.appendChild(win.el);
@@ -111,8 +113,13 @@
   function createWindow(def, args) {
     var b = bounds();
     var saved = savedGeometry[def.id];
-    var w = Math.min(args.w || (saved && saved.w) || def.w || 520, Math.max(280, b.right - 16));
-    var h = Math.min(args.h || (saved && saved.h) || def.h || 400, Math.max(200, b.bottom - 16));
+    var wantW = args.w || (saved && saved.w) || def.w || 520;
+    var wantH = args.h || (saved && saved.h) || def.h || 400;
+    /* Persisted geometry is clamped to a per-app sensible maximum so a
+       once-huge window cannot reopen as a grey void (audit #21). */
+    var clamped = Core.clampGeometry ? Core.clampGeometry(wantW, wantH, def, b)
+                                     : { w: wantW, h: wantH };
+    var w = clamped.w, h = clamped.h;
     var pos;
     if (args.x != null && args.y != null) pos = { x: args.x, y: args.y };
     else if (def.x != null && def.y != null && !saved) pos = { x: def.x, y: def.y };
@@ -261,30 +268,48 @@
     return { x: 4, y: desktopEl.clientHeight - 4, w: 120, h: 4 };
   }
 
-  /* Period wireframe streak: stepped outline, ~180ms, never eased. */
+  /* Period wireframe streak (v3): four nested ghost outlines, title-bar
+     height, collapsing window rect -> task button in 6 stepped frames /
+     ~180ms. Colour steps navy -> grey per ghost; no opacity easing,
+     no transform. Reduced-motion / CE: instant. */
+  var GHOST_COLOURS = ['#000080', '#4040a0', '#808080', '#c0c0c0'];
   function streak(from, to, done) {
     if (reducedMotion.matches || isCE()) { if (done) done(); return; }
-    var el = document.createElement('div');
-    el.className = 'jos-streak';
-    el.setAttribute('aria-hidden', 'true');
-    desktopEl.appendChild(el);
+    var ghosts = [];
+    for (var g = 0; g < 4; g++) {
+      var el = document.createElement('div');
+      el.className = 'jos-streak-ghost';
+      el.setAttribute('aria-hidden', 'true');
+      el.style.borderColor = GHOST_COLOURS[g];
+      el.style.borderStyle = g % 2 ? 'dotted' : 'solid';
+      desktopEl.appendChild(el);
+      ghosts.push(el);
+    }
     var steps = 6, i = 0;
     function frame() {
       var t = i / steps;
-      el.style.left = (from.x + (to.x - from.x) * t) + 'px';
-      el.style.top = (from.y + (to.y - from.y) * t) + 'px';
-      el.style.width = Math.max(2, from.w + (to.w - from.w) * t) + 'px';
-      el.style.height = Math.max(2, from.h + (to.h - from.h) * t) + 'px';
+      var rects = Core.streakRects(from, to, t, 4);
+      rects.forEach(function (r, gi) {
+        var el = ghosts[gi];
+        el.style.left = r.x + 'px';
+        el.style.top = r.y + 'px';
+        el.style.width = r.w + 'px';
+        el.style.height = r.h + 'px';
+        el.style.display = t === 0 && gi > 0 ? 'none' : '';
+      });
       i++;
       if (i <= steps) setTimeout(frame, 30);
-      else { el.remove(); if (done) done(); }
+      else {
+        ghosts.forEach(function (el) { el.remove(); });
+        if (done) done();
+      }
     }
     frame();
   }
 
   function minimiseWin(win) {
     if (!win || win.def.minimisable === false || !isVisible(win) || isCE()) return;
-    var from = { x: win.rect.x, y: win.rect.y, w: win.rect.w, h: 24 };
+    var from = { x: win.rect.x, y: win.rect.y, w: win.rect.w, h: win.rect.h };
     win.wasMaximised = win.state === 'maximised';
     win.state = 'minimised';
     win.el.classList.add('is-min');
@@ -303,7 +328,7 @@
     win.el.style.display = '';
     if (win.state === 'maximised') applyMaximised(win, true);
     else applyRect(win);
-    streak(taskButtonRect(win), { x: win.rect.x, y: win.rect.y, w: win.rect.w, h: 24 });
+    streak(taskButtonRect(win), { x: win.rect.x, y: win.rect.y, w: win.rect.w, h: win.rect.h });
     emit('restore', win);
   }
 
@@ -354,14 +379,22 @@
       pairs.forEach(function (p) { p.win.rect = p.to; applyRect(p.win); });
       return;
     }
-    var steps = 4, i = 0;
-    var from = pairs.map(function (p) {
-      return { win: p.win, from: { x: p.win.rect.x, y: p.win.rect.y, w: p.win.rect.w, h: p.win.rect.h }, to: p.to };
+    /* Stepped FLIP: 3 discrete positions over ~150ms, staggered 30ms
+       per window. No easing curve anywhere. */
+    var steps = 3, i = 0;
+    var from = pairs.map(function (p, idx) {
+      return { win: p.win, delay: idx * 30,
+               from: { x: p.win.rect.x, y: p.win.rect.y, w: p.win.rect.w, h: p.win.rect.h }, to: p.to };
     });
+    var started = Date.now();
     function frame() {
       i++;
-      var t = i / steps;
+      var elapsed = Date.now() - started;
+      var anyLeft = false;
       from.forEach(function (p) {
+        var local = Math.max(0, Math.min(1, (elapsed - p.delay) / 150));
+        var t = Math.ceil(local * steps) / steps;
+        if (local < 1) anyLeft = true;
         p.win.rect = {
           x: Math.round(p.from.x + (p.to.x - p.from.x) * t),
           y: Math.round(p.from.y + (p.to.y - p.from.y) * t),
@@ -370,7 +403,7 @@
         };
         applyRect(p.win);
       });
-      if (i < steps) setTimeout(frame, 35);
+      if (anyLeft) setTimeout(frame, 30);
     }
     frame();
   }
@@ -462,36 +495,84 @@
       var startRect = { x: win.rect.x, y: win.rect.y, w: win.rect.w, h: win.rect.h };
       var grabDX = ev.clientX - win.rect.x, grabDY = ev.clientY - win.rect.y;
       var moved = false, intent = null;
+      /* v3 physics state: which axes are magnetically held, the last
+         snap target (for snap-back on release inside the rubber band),
+         and pointer velocity for fling-to-snap. Drag itself stays 1:1. */
+      var held = { x: false, y: false };
+      var lastSnap = null;
+      var samples = [{ x: ev.clientX, y: ev.clientY, t: performance.now() }];
       bar.setPointerCapture(ev.pointerId);
       desktopEl.classList.add('jos-dragging');
+      function others() {
+        return windows.filter(function (w) { return w !== win && isVisible(w); })
+          .map(function (w) { return w.rect; });
+      }
       function move(e) {
         var b = bounds();
         var d = desktopEl.getBoundingClientRect();
+        samples.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+        if (samples.length > 6) samples.shift();
         var rawX = e.clientX - grabDX, rawY = e.clientY - grabDY;
         var pos = Core.clampDrag(rawX, rawY, win.rect.w, bar.offsetHeight || 24, b);
         intent = e.altKey ? null : Core.edgeIntent(e.clientX - d.left, e.clientY - d.top, b);
         if (intent) {
-          showSnapPreview(Core.tileRect(intent, b));
+          var tile = Core.tileRect(intent, b);
+          /* Preview inset 4px so preview and window both read (#18). */
+          showSnapPreview({ x: tile.x + 4, y: tile.y + 4, w: tile.w - 8, h: tile.h - 8 });
+          held = { x: false, y: false }; lastSnap = null;
         } else {
           hideSnapPreview();
-          if (!e.altKey) {
-            var others = windows.filter(function (w) { return w !== win && isVisible(w); })
-              .map(function (w) { return w.rect; });
+          if (!e.altKey && Core.resistSnap) {
             var snapped = Core.snapRect(
-              { x: pos.x, y: pos.y, w: win.rect.w, h: win.rect.h }, b, others, 8);
-            pos = { x: snapped.x, y: snapped.y };
+              { x: pos.x, y: pos.y, w: win.rect.w, h: win.rect.h }, b, others(), 8);
+            var wasHeld = held.x || held.y;
+            var resisted = Core.resistSnap(pos, snapped, held, 6);
+            pos = { x: resisted.x, y: resisted.y };
+            held = { x: resisted.heldX, y: resisted.heldY };
+            lastSnap = (held.x || held.y) ? { x: snapped.x, y: snapped.y } : null;
+            if ((resisted.broke || (!wasHeld && lastSnap)) && root.Sound) {
+              root.Sound.play('snap');
+            }
+            if (lastSnap) emit('snap', win);
+          } else {
+            held = { x: false, y: false }; lastSnap = null;
           }
         }
         if (pos.x !== win.rect.x || pos.y !== win.rect.y) moved = true;
         win.rect.x = pos.x; win.rect.y = pos.y;
-        applyRect(win); /* 1:1, no lag, no lerp */
+        applyRect(win); /* 1:1, no lag, no lerp — resistance is the magnet's, not the pointer's */
       }
-      function up() {
+      function up(e) {
         bar.removeEventListener('pointermove', move);
         bar.removeEventListener('pointerup', up);
         bar.removeEventListener('pointercancel', up);
         desktopEl.classList.remove('jos-dragging');
         hideSnapPreview();
+        if (!intent && !e.altKey) {
+          if (lastSnap && (held.x || held.y)) {
+            /* Released inside the rubber band: settle back onto the magnet. */
+            win.rect.x = held.x ? lastSnap.x : win.rect.x;
+            win.rect.y = held.y ? lastSnap.y : win.rect.y;
+            applyRect(win);
+            if (root.Sound) root.Sound.play('snap');
+          } else if (Core.velocityRelease && samples.length > 1) {
+            var first = samples[0], last = samples[samples.length - 1];
+            var dt = Math.max(1, last.t - first.t);
+            var vel = { x: (last.x - first.x) / dt, y: (last.y - first.y) / dt };
+            var flung = Core.velocityRelease(
+              { x: win.rect.x, y: win.rect.y, w: win.rect.w, h: win.rect.h },
+              vel, bounds(), others(), 24);
+            if (flung.snapped) {
+              win.rect.x = flung.x; win.rect.y = flung.y;
+              applyRect(win);
+              moved = true;
+              if (root.Sound) root.Sound.play('snap');
+              emit('snap', win);
+              announce(win.title + ' snapped');
+            }
+          }
+        }
+        held = { x: false, y: false }; lastSnap = null;
         if (intent && win.def.maximisable !== false) {
           win.prevRect = startRect;
           if (intent === 'max') {
@@ -586,7 +667,11 @@
       btn.querySelector('.jos-winmenu-label').textContent = item.label;
       if (item.hint) btn.querySelector('.jos-winmenu-hint').textContent = item.hint;
       btn.dataset.key = item.key;
-      btn.addEventListener('click', function () { closeWindowMenu(); item.act(); });
+      btn.addEventListener('click', function () {
+        /* Period menus flash the chosen item before the action fires. */
+        btn.classList.add('is-flash');
+        setTimeout(function () { closeWindowMenu(); item.act(); }, 60);
+      });
       winMenuEl.appendChild(btn);
     });
     winMenuEl.style.left = Math.max(0, Math.min(x, desktopEl.clientWidth - 180)) + 'px';
@@ -616,12 +701,26 @@
       item.className = 'jos-alttab-item' + (i === altTab.index ? ' is-selected' : '');
       item.setAttribute('role', 'option');
       item.setAttribute('aria-selected', String(i === altTab.index));
+      /* Icon-forward switcher (audit #16): 32px glyph, caption below. */
+      if (win.def.icon && win.def.icon.charAt(0) === '#') {
+        var ic = document.createElement('span');
+        ic.innerHTML = '<svg class="px-icon" aria-hidden="true"><use href="' +
+          win.def.icon + '"/></svg>';
+        item.appendChild(ic.firstChild);
+      }
       var label = document.createElement('span');
       label.className = 'jos-alttab-label';
       label.textContent = win.title;
       item.appendChild(label);
       altTabEl.appendChild(item);
     });
+    var selected = resolveWin(altTab.order[altTab.index]);
+    if (selected) {
+      var caption = document.createElement('div');
+      caption.className = 'alttab-caption';
+      caption.textContent = selected.title;
+      altTabEl.appendChild(caption);
+    }
     desktopEl.appendChild(altTabEl);
   }
   function hideAltTab() {
@@ -752,6 +851,65 @@
     });
   }
 
+  /* ---------- v3 hard layer: cursors, hourglass, photo wallpapers ----------
+     Authored pixel cursors (zero MS/Apple assets) + the CSS hooks for
+     B's dithered imagery. Lives here so builder C's style.css/shell.js
+     stay untouched; C may fold these rules into style.css at ship. */
+  var busyTimer = null;
+  function busyCursor(ms) {
+    if (isCE()) return;
+    document.body.classList.add('jos-busy');
+    clearTimeout(busyTimer);
+    busyTimer = setTimeout(function () {
+      document.body.classList.remove('jos-busy');
+      document.body.classList.add('jos-busy-soft');
+      busyTimer = setTimeout(function () {
+        document.body.classList.remove('jos-busy-soft');
+      }, 160);
+    }, Math.max(120, Math.min(380, ms || 220)));
+  }
+  function cursorUri(svg) {
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  }
+  function installHardLayer() {
+    if (document.getElementById('jos-v3-hard')) return;
+    var arrow = cursorUri('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="22">' +
+      '<path d="M3 1v16l4.5-4L10 19l3-1.2-2.4-5.6H17z" fill="#fff" stroke="#000" stroke-width="1.6"/></svg>');
+    var hourglass = cursorUri('<svg xmlns="http://www.w3.org/2000/svg" width="18" height="22">' +
+      '<path d="M3 1h12v3l-4 6 4 6v3H3v-3l4-6-4-6z" fill="#fff" stroke="#000" stroke-width="1.6"/>' +
+      '<path d="M6 4h6l-3 4zM6 18h6l-3-4z" fill="#000080"/></svg>');
+    var arrowWait = cursorUri('<svg xmlns="http://www.w3.org/2000/svg" width="26" height="24">' +
+      '<path d="M2 1v15l4.2-3.8L8.6 18l2.8-1.1-2.2-5.2H15z" fill="#fff" stroke="#000" stroke-width="1.5"/>' +
+      '<path d="M16 8h8v2.4l-2.8 4.1 2.8 4.1V21h-8v-2.4l2.8-4.1-2.8-4.1z" fill="#fff" stroke="#000" stroke-width="1.4"/>' +
+      '<path d="M18 10.6h4l-2 2.8zM18 18.6h4l-2-2.8z" fill="#000080"/></svg>');
+    var ibeam = cursorUri('<svg xmlns="http://www.w3.org/2000/svg" width="14" height="22">' +
+      '<path d="M3 2h8M7 2v18M3 20h8M5 6l2-2 2 2M5 16l2 2 2-2" fill="none" stroke="#000" stroke-width="1.8"/></svg>');
+    var hand = cursorUri('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="22">' +
+      '<path d="M7 11V4a1.8 1.8 0 0 1 3.6 0v5V3.4a1.8 1.8 0 0 1 3.6 0V9V4.6a1.8 1.8 0 0 1 3.4.8l1.2 5.4c.7 3.4-1 7.2-4.6 8.4-3 .9-6.4-.2-8-2.9L3.6 12c-.7-1.2.8-2.4 1.9-1.5L7 11.8z" ' +
+      'fill="#fff" stroke="#000" stroke-width="1.4"/></svg>');
+    var style = document.createElement('style');
+    style.id = 'jos-v3-hard';
+    style.textContent = [
+      'body,button,.jos-titlebar,.dicon{cursor:' + arrow + ' 3 1,default}',
+      'input[type="text"],input:not([type]),textarea,.jos-dos-input{cursor:' + ibeam + ' 7 11,text}',
+      'a,.help-jump{cursor:' + hand + ' 7 3,pointer}',
+      'body.jos-busy,body.jos-busy *{cursor:' + hourglass + ' 9 11,wait!important}',
+      'body.jos-busy-soft,body.jos-busy-soft *{cursor:' + arrowWait + ' 2 1,progress!important}',
+      '@media (max-width:719px){body,button{cursor:default}}',
+      /* photo wallpapers: dithered files Juno owns, guest options only */
+      'body[data-wallpaper="harbour"] #desktop{background:#06222e url("assets/img/wallpaper-harbour.png") center/cover no-repeat;image-rendering:pixelated}',
+      'body[data-wallpaper="pasture"] #desktop{background:#1466c3 url("assets/img/wallpaper-pasture.png") center/cover no-repeat;image-rendering:pixelated}',
+      'body[data-wallpaper="kunanyi"] #desktop{background:#1466c3 url("assets/img/wallpaper-kunanyi.png") center/cover no-repeat;image-rendering:pixelated}',
+      'body[data-wallpaper="harbour"] .dlabel,body[data-wallpaper="pasture"] .dlabel,' +
+        'body[data-wallpaper="kunanyi"] .dlabel{text-shadow:1px 1px 0 #000,-1px 0 0 rgba(0,0,0,.55),0 1px 0 rgba(0,0,0,.55)}',
+      /* splash: Bayer-banded dithered sky behind C's wordmark */
+      '.jos-boot-splash{background-image:url("assets/img/splash-sky.png")!important;' +
+        'background-size:cover!important;background-position:center!important;image-rendering:pixelated}',
+      '.jos-winmenu-item.is-flash{background:var(--sel);color:#fff}'
+    ].join('\n');
+    document.head.appendChild(style);
+  }
+
   /* ---------- misc public ---------- */
 
   function setTitle(idOrWin, title) {
@@ -790,6 +948,7 @@
     on: on,
     taskButtonClick: taskButtonClick,
     setTitle: setTitle,
+    busyCursor: busyCursor,
     isCE: isCE
   };
 })(typeof self !== 'undefined' ? self : this);
